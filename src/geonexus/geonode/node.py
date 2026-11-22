@@ -69,7 +69,7 @@ def discover_plugin_entry_points() -> list[Any]:
     """pip entry-points 发现（py3.9 与 3.10+ 的 API 形状不同，都兼容）。"""
     import importlib.metadata as im
 
-    eps = im.entry_points()
+    eps: Any = im.entry_points()
     if hasattr(eps, "select"):
         return list(eps.select(group=PLUGIN_ENTRY_POINT_GROUP))
     return list(eps.get(PLUGIN_ENTRY_POINT_GROUP, []))
@@ -121,6 +121,9 @@ class GeoNode:
         registry_url: str | None = None,
         recipe_registry: Any | None = None,
         gaag_registry: Any | None = None,
+        enable_plugins: bool = True,
+        api_key_principals: dict[str, dict[str, Any]] | None = None,
+        governance: Any | None = None,
     ) -> None:
         self.name = name
         self.host = host
@@ -148,9 +151,13 @@ class GeoNode:
             recipe_registry=recipe_registry,
             artifact_roots=[self.workdir],
             gaag_registry=gaag_registry,
+            api_key_principals=api_key_principals,
+            governance=governance,
         )
+        if governance is not None:
+            self.runtime.credential_resolver = governance.credentials
         # 插件（pip entry-points）是第三方能力的正门：启动即发现，坏了只坏自己
-        self.plugin_status = load_plugins(self)
+        self.plugin_status = load_plugins(self) if enable_plugins else []
         self.server.plugin_status = self.plugin_status
 
     # ------------------------------------------------------------------ #

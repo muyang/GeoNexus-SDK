@@ -136,9 +136,11 @@ class OgeSkillAdapter:
         self,
         credential: OgeCredential | None = None,
         audit_callback: Callable[[dict], None] | None = None,
+        credential_bindings: dict[str, tuple[str, str]] | None = None,
     ) -> None:
         self.credential = credential or OgeCredential()
         self.audit_callback = audit_callback
+        self.credential_bindings = dict(credential_bindings or {})
         self._oge_client: OgeClient | None = None
         self._executor: OgeExecutor | None = None
         self._protocol_mapper = OgeProtocolMapper()
@@ -200,7 +202,25 @@ class OgeSkillAdapter:
                 oge_params[key] = value
 
         # 执行
-        executor = self._get_executor()
+        if getattr(context, "principal", None) is not None:
+            binding = self.credential_bindings.get(operator_name)
+            if binding is None:
+                raise PermissionError(
+                    "Tenant-scoped OGE ServiceBinding credential reference required"
+                )
+            value = context.credential(*binding)
+            if isinstance(value, str):
+                import json
+
+                value = json.loads(value)
+            if isinstance(value, dict):
+                value = OgeCredential(**value)
+            if not isinstance(value, OgeCredential):
+                raise PermissionError("Invalid tenant OGE credential snapshot")
+            # No shared cached executor/token manager across authenticated tenants.
+            executor = OgeExecutor(credential=value, audit_callback=self.audit_callback)
+        else:
+            executor = self._get_executor()
         result = executor.execute(operator_name, params=oge_params, request_id=request_id)
 
         if result.status == "failed":

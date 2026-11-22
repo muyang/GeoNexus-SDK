@@ -1,5 +1,7 @@
 # GeoNode 声明、广播、评级与人工准入（SDK 增量方案）
 
+开发增量提供显式 opt-in 的 readiness-v2、统一 assessment-document、授权执行探测和整改闭环；默认 v1 行为保留。参见 [资源到节点完整路径](resource-node-factory.md)。
+
 本模块提供 Platform 可以复用的协议模型、确定性评级器、审核状态与准入工具。它不新增用户账号体系，不代替 RuoYi，不运行第三方代码，不搬运数据或模型权重，也不把评级当作人工批准。现有 MCP 适配器、GeoMCP 方法及 GeoCard Schema 保持兼容。
 
 ## 1. 统一路径与边界

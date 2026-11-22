@@ -64,6 +64,57 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
         )
 
     ids = {c["id"] for c in data["geocards"]}
+    typed_assessment = bool(
+        assessment and assessment.get("schema_version") == "node-assessment/1.0"
+    )
+    declarations = {}
+    verified_checks = {}
+    if typed_assessment and assessment is not None:
+        if assessment.get("source_snapshot_digest") != digest(snapshot):
+            raise ValueError("Assessment does not match the supplied snapshot")
+        declarations = {item["id"]: item["declaration"] for item in assessment["resources"]}
+        verified_checks = {
+            item["id"]: item["rating"].get("observed_checks", {})
+            for item in assessment["resources"]
+        }
+        node_id = assessment.get("node_id")
+        if node_id:
+            node_rating = assessment["node"]
+            node_checks = node_rating.get("observed_checks", {})
+            if node_checks.get("endpoint_reachable") != "pass":
+                add(
+                    "node_reachability_unverified",
+                    node_id,
+                    "P0",
+                    "Restore endpoint and obtain independent current health evidence",
+                    "Authorized independent health probe passes for the current manifest",
+                    scope="node",
+                    check="endpoint_reachable",
+                    direction="endpoint_reachable",
+                )
+            for check, outcome in node_checks.items():
+                if outcome == "fail":
+                    add(
+                        "node_verification_failed",
+                        node_id,
+                        "P0",
+                        "Repair the failed node check and independently re-test",
+                        "Current independent evidence passes; self declarations cannot close",
+                        scope="node",
+                        check=check,
+                        direction=check,
+                    )
+            if "Announcement expired" in node_rating.get("blockers", []):
+                add(
+                    "node_lease_expired",
+                    node_id,
+                    "P0",
+                    "Explicitly renew the declaration and independently recheck health",
+                    "Current lease is valid and independent health evidence passes",
+                    scope="node",
+                    check="endpoint_reachable",
+                    direction="lease",
+                )
     for card in data["geocards"]:
         rid = card["id"]
         report = validate_card_schema(card)
@@ -87,7 +138,8 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
                 "Provider supplies verifiable license/authorization",
                 "Reviewer verifies actual terms; never substitute an invented open license",
             )
-        if not card.get("version"):
+        declared_version = declarations.get(rid, {}).get("version") or card.get("version")
+        if not declared_version or declared_version.startswith("snapshot-"):
             add(
                 "release_version_unknown",
                 rid,
@@ -103,7 +155,10 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
                 "Declare authorized data or snapshot access",
                 "Read actual bytes, check hash, format, units and task coverage",
             )
-        if card.get("type") == "model":
+        if (
+            card.get("type") == "model"
+            and verified_checks.get(rid, {}).get("execution_verified") != "pass"
+        ):
             add(
                 "model_contract_unverified",
                 rid,
@@ -111,7 +166,10 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
                 "Document and verify HTTP/model binding",
                 "Authorized real request and result pass declared schemas; no inference from a URL",
             )
-        if card.get("type") == "compute":
+        if (
+            card.get("type") == "compute"
+            and verified_checks.get(rid, {}).get("compute_verified") != "pass"
+        ):
             add(
                 "capacity_unverified",
                 rid,
@@ -166,6 +224,33 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
         # Do not attach another revision's rating to current content.
         for item in rated:
             card = next((c for c in data["geocards"] if c["id"] == item.get("id")), None)
+            if typed_assessment and assessment is not None:
+                current = ResourceDeclaration.model_validate(item["declaration"])
+                if (
+                    current.card != card
+                    or item.get("rating", {}).get("subject_digest") != current.digest
+                ):
+                    raise ValueError("Assessment resource envelope differs")
+                skill = next(
+                    (
+                        s
+                        for s in data.get("skills", [])
+                        if s.get("geocard_id", s["name"]) == card["id"]
+                    ),
+                    None,
+                )
+                actual = (
+                    ToolBinding(
+                        tool=skill["name"],
+                        input_schema=skill.get("input_schema", {}),
+                        output_schema=skill.get("output_schema"),
+                    )
+                    if skill
+                    else None
+                )
+                if actual != current.binding:
+                    raise ValueError("Assessment binding differs")
+                continue
             if card is None or item.get("assessment_view_version") != "snapshot-" + digest(card):
                 raise ValueError("Assessment does not match current GeoCard snapshot")
             skill = next(
@@ -200,20 +285,66 @@ def diagnose(snapshot: dict, assessment: dict | None = None) -> dict:
                     evidence_status="imported_historical",
                 )
         imported = True
-    add(
-        "formal_announcement_required",
-        "node",
-        "P0",
-        "Obtain provider-supplied NodeAnnouncement",
-        "Identity, revision, jurisdiction and lease verified; no fabricated operator or capacity",
-    )
-    add(
-        "scientific_replay_required",
-        "workflow",
-        "P1",
-        "Separate snapshot replay and raw-data recompute",
-        "Independent replay, cutoff/leakage checks, baseline and scientific acceptance recorded",
-    )
+    if typed_assessment and assessment is not None:
+        for rid, checks in verified_checks.items():
+            for name, outcome in checks.items():
+                if outcome == "fail":
+                    add(
+                        "verification_failed",
+                        rid,
+                        "P0",
+                        "Repair the failed check and request independent retest",
+                        "Fresh passing evidence for the same current resource; no deletion or score override",
+                        check=name,
+                        direction=name,
+                    )
+    if not typed_assessment:
+        add(
+            "formal_announcement_required",
+            "node",
+            "P0",
+            "Obtain provider-supplied NodeAnnouncement",
+            "Identity, revision, jurisdiction and lease verified; no fabricated operator or capacity",
+        )
+    if typed_assessment and assessment is not None:
+        for card in data["geocards"]:
+            if card.get("type") in {"model", "workflow"} and (
+                verified_checks.get(card["id"], {}).get("scientific_validation") != "pass"
+                or verified_checks.get(card["id"], {}).get("reproducibility") != "pass"
+            ):
+                add(
+                    "scientific_replay_required",
+                    card["id"],
+                    "P1",
+                    "Independent domain-specific replay and scientific review",
+                    "Fresh independent scientific_validation and reproducibility evidence; unknown is not a pass",
+                )
+    else:
+        add(
+            "scientific_replay_required",
+            "workflow",
+            "P1",
+            "Separate snapshot replay and raw-data recompute",
+            "Independent replay, cutoff/leakage checks, baseline and scientific acceptance recorded",
+        )
+    if assessment and assessment.get("operations"):
+        operation = assessment["operations"]
+        subject = assessment.get("node_id", "node")
+        if (
+            operation.get("lease") == "expired"
+            or operation.get("review_status") == "conflicting"
+            or operation.get("tombstones")
+            or any(c["state"] in {"open", "appealed", "upheld"} for c in operation.get("cases", []))
+        ):
+            add(
+                "operations_reconciliation_required",
+                subject,
+                "P0",
+                "Resolve lease, conflicting evidence, local cases or withdrawal at owning authority",
+                "Fresh signed independent evidence and explicit authorized local decision; no automatic closure",
+                scope="node",
+                operations=operation,
+            )
     findings.sort(key=lambda f: (f["priority"], f["subject"], f["code"], f.get("direction", "")))
     return {
         "toolkit_version": "remediation/0.1",
@@ -355,7 +486,7 @@ def write_bundle(result: dict, output: Path) -> None:
         "Source digest: " + result["snapshot_digest"],
         "",
     ]
-    grouped = {}
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for f in result["findings"]:
         grouped.setdefault((f["priority"], f["code"]), []).append(f)
     for (priority, code), fs in sorted(grouped.items()):

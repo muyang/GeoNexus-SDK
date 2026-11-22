@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -25,6 +26,7 @@ class RatingPolicy(Envelope):
     )
     max_lease_seconds: int = Field(default=86400, ge=60, le=604800)
     require_reachable: bool = True
+    require_execution_verified: bool = False
     standard_cpu_cores: int = Field(default=8, ge=1)
     standard_memory_gib: int = Field(default=16, ge=1)
     large_cpu_cores: int = Field(default=32, ge=1)
@@ -63,7 +65,7 @@ class Rating(Envelope):
 
 
 def observed(
-    evidence: list[Evidence], subject: str, policy: RatingPolicy, now: datetime
+    evidence: Sequence[Evidence], subject: str, policy: RatingPolicy, now: datetime
 ) -> dict[str, str]:
     latest: dict[str, Evidence] = {}
     for entry in evidence:
@@ -157,7 +159,7 @@ def _rating(
 
 def rate_resource(
     resource: ResourceDeclaration,
-    evidence: list[Evidence] = (),
+    evidence: Sequence[Evidence] = (),
     *,
     policy: RatingPolicy | None = None,
     now: datetime | None = None,
@@ -165,7 +167,12 @@ def rate_resource(
     policy = policy or RatingPolicy()
     now = now or utcnow()
     checks = observed(evidence, resource.digest, policy, now)
+    strict = policy.version == "readiness-v2"
     required_checks = ["source_verified", "reproducibility", "scientific_validation"]
+    if strict:
+        required_checks += ["license_verified", "release_verified"]
+        if resource.binding:
+            required_checks += ["execution_verified", "contract_verified"]
     if resource.card["type"] == "data":
         required_checks.append("data_access")
     if resource.card["type"] == "compute":
@@ -176,12 +183,21 @@ def rate_resource(
     def reference(value: Any) -> bool:
         return isinstance(value, str) and value.startswith(("https://", "http://", "doi:", "urn:"))
 
+    license_known = bool(resource.card.get("license")) and not any(
+        token in str(resource.card.get("license", "")).lower()
+        for token in ("not stated", "unknown", "tbd", "ask the team", "未声明", "待补充")
+    )
+    release_known = (
+        bool(resource.version)
+        and not resource.version.startswith("snapshot-")
+        and ((resource.card.get("x-geonexus") or {}).get("version_kind") != "metadata_snapshot")
+    )
     metadata = [
         bool(resource.card.get("description")),
-        bool(resource.card.get("license")),
+        license_known if strict else bool(resource.card.get("license")),
         bool(provenance.get("provider")),
         reference(provenance.get("source")),
-        bool(resource.version),
+        release_known if strict else bool(resource.version),
     ]
     publication = resource.publication
     stage = {"unknown": 0, "draft": 0, "experimental": 35, "stable": 70, "deprecated": 0}[
@@ -194,6 +210,8 @@ def rate_resource(
         + (15 if reference(publication.reproducible_example) else 0),
     )
     issue = contract_issue(resource)
+    if strict and resource.binding and resource.binding.output_schema is None:
+        issue = "Executable production profile requires an output contract"
     role = readiness(resource)
     dimensions = {
         "metadata": Dimension(
@@ -215,7 +233,7 @@ def rate_resource(
             basis="stage plus documentation/example; source-code publication recorded separately, not required for proprietary products",
         ),
         "contract": Dimension(
-            score=100 if role in {"input", "tool"} else 0 if issue else 25,
+            score=0 if issue else 100 if role in {"input", "tool"} else 25,
             basis=issue or "standard tool binding or data access; catalogue-only=25",
         ),
         "reproducibility": Dimension(
@@ -236,6 +254,16 @@ def rate_resource(
             bool(resource.card.get("access")),
             bool(resource.card.get("bands") or resource.card.get("outputs")),
         ]
+        if strict and (resource.card.get("x-geonexus") or {}).get("profile") == "table/1":
+            # Explicit tabular profile: spatial fields are not applicable; unknown
+            # time still stays unknown. Do not treat an unspecified profile as N/A.
+            fields = [
+                bool((resource.card.get("x-geonexus") or {}).get("columns")),
+                bool(resource.card.get("temporal")),
+                bool(resource.card.get("access")),
+                bool((resource.card.get("x-geonexus") or {}).get("artifact_sha256")),
+                bool(resource.binding and resource.binding.output_schema),
+            ]
         measured = 50 if checks["data_access"] == "pass" else 0
         completeness = sum(fields) * 10 + measured
         dimensions["data_completeness"] = Dimension(
@@ -243,7 +271,7 @@ def rate_resource(
             basis="five declared data descriptors (10 each) plus trusted access check (50); not full coverage, accuracy or raster-content validation",
         )
         dimensions["metadata"] = Dimension(
-            score=(dimensions["metadata"].score + completeness) / 2,
+            score=((dimensions["metadata"].score or 0) + completeness) / 2,
             basis="mean of generic metadata and data descriptor/access completeness",
         )
     if resource.card["type"] == "compute":
@@ -262,10 +290,17 @@ def rate_resource(
             basis="declared CPU/memory=40; independent probe=100; not guaranteed free capacity",
         )
         dimensions["metadata"] = Dimension(
-            score=(dimensions["metadata"].score + (value or 0)) / 2,
+            score=((dimensions["metadata"].score or 0) + (value or 0)) / 2,
             basis="mean of generic metadata and compute capacity evidence",
         )
     blockers = [issue] if issue else []
+    if strict:
+        if not provenance.get("provider") or not reference(provenance.get("source")):
+            blockers.append("Provider and source reference are required by the production profile")
+        if not license_known:
+            blockers.append("License or authorization terms are unspecified")
+        if not release_known:
+            blockers.append("Provider release identity is unspecified; snapshot is not a release")
     blockers.extend(
         "Independent check failed: " + name for name, outcome in checks.items() if outcome == "fail"
     )
@@ -274,7 +309,7 @@ def rate_resource(
 
 def rate_node(
     announcement: NodeAnnouncement,
-    evidence: list[Evidence] = (),
+    evidence: Sequence[Evidence] = (),
     *,
     policy: RatingPolicy | None = None,
     now: datetime | None = None,
@@ -319,6 +354,29 @@ def rate_node(
         ),
     }
     blockers = ["Announcement expired"] if now >= announcement.expires_at else []
+    if policy.version == "readiness-v2":
+        contracts = [
+            r
+            for r in announcement.resources
+            if readiness(r) in {"input", "tool"}
+            and not rate_resource(r, evidence, policy=policy, now=now).blockers
+        ]
+        validated = [
+            r
+            for r in contracts
+            if observed(evidence, r.digest, policy, now).get("execution_verified") == "pass"
+        ]
+        numerator = len(validated) if policy.require_execution_verified else len(contracts)
+        dims["inventory"] = Dimension(
+            score=round(100 * numerator / len(announcement.resources), 2)
+            if announcement.resources
+            else 0,
+            basis="production-profile contract/execution-ready fraction; catalog-only resources excluded",
+        )
+        if policy.require_reachable and checks["endpoint_reachable"] != "pass":
+            blockers.append("Node reachability lacks current independent verification")
+        if checks["compute_verified"] == "fail":
+            blockers.append("Independent compute verification failed")
     rating = _rating(
         announcement.digest,
         dims,

@@ -246,7 +246,7 @@ class Scheduler:
 
     @staticmethod
     def owner_of(task: GeoTask) -> str:
-        return task.owner or task.tenant or "_default"
+        return task.tenant or task.owner or "_default"
 
     def _fair_order(self, candidates: list[GeoTask]) -> list[GeoTask]:
         """优先级降序，层内**按属主轮转**。
@@ -264,8 +264,18 @@ class Scheduler:
             groups: dict[str, list[GeoTask]] = {}
             for task in by_priority[priority]:
                 groups.setdefault(self.owner_of(task), []).append(task)
-            for items in groups.values():
+            for tenant, items in groups.items():
                 items.sort(key=lambda t: self._seq[t.task_id])
+                if any(t.tenant for t in items):
+                    owners_in_tenant: dict[str, list[GeoTask]] = {}
+                    for item in items:
+                        owners_in_tenant.setdefault(item.owner or "_default", []).append(item)
+                    ordered = []
+                    while any(owners_in_tenant.values()):
+                        for queue in owners_in_tenant.values():
+                            if queue:
+                                ordered.append(queue.pop(0))
+                    groups[tenant] = ordered
             owners = sorted(groups, key=lambda o: self._seq[groups[o][0].task_id])
             start = self._cursor.get(priority, 0) % len(owners)
             rotated = owners[start:] + owners[:start]

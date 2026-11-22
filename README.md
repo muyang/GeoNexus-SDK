@@ -1,6 +1,37 @@
-# GeoNexus Reference Stack MVP
+# GeoNexus-SDK
 
-## Release 1.1.2
+## Release v1.1.4
+
+This release connects resource registration, reviewed execution and federated operations.
+It includes the resource-to-GeoNode factory and the optional owner-local operations layer:
+
+- Convert bounded GeoJSON/CSV, registered Python callables, allowlisted HTTP JSON
+  operators/models and explicit compute declarations into GeoCards and GeoMCP nodes.
+- Apply readiness-v2 evidence, manual admission, remediation/retest and governed
+  cross-node execution, preserving unknown scientific validity.
+- Authenticate each HTTP/MCP invocation; isolate tenant workspaces, credentials and
+  results; share atomic local quotas and idempotent usage settlement across sync/async calls.
+- Replace blocking registry probes with bounded background observations; support
+  self-report leases, independent signed reviews, appeals and withdrawal subscriptions.
+
+Install this GitHub version (Python 3.10+):
+
+```sh
+pip install 'git+https://github.com/muyang/GeoNexus-SDK.git@v1.1.4'
+# Optional HTTP/MCP reference runtime:
+pip install 'geonexus-sdk[mcp,server] @ git+https://github.com/muyang/GeoNexus-SDK.git@v1.1.4'
+```
+
+See [v1.1.4 release notes](docs/RELEASE_1.1.4.md), the
+[resource factory guide](docs/resource-node-factory.md),
+[operations deployment and boundaries](docs/federated-operations.md), and
+[runnable governance demo](examples/federated_operations_demo.py).
+Owner-local policy and enrolled reviewer keys are explicit deployment choices.
+Default CPU accounting measures Python thread CPU; subprocess/GPU metering and OS
+sandboxing require host adapters. This GitHub source release does not publish to PyPI
+or switch existing Platform/GeoHarness services.
+
+## Previous release 1.1.2
 
 This release adds opt-in governed node announcements, explainable node/resource
 readiness ratings, independent evidence, manual admission and the offline

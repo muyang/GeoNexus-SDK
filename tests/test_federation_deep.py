@@ -113,6 +113,16 @@ def test_delegation_loop_guard() -> None:
         reg.stop()
 
 
+def _observed_nodes(client, url, expected):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        view = client.get_nodes()
+        if view["nodes"][url]["healthy"] is expected:
+            return view
+        time.sleep(0.05)
+    raise AssertionError("Background node observation did not converge")
+
+
 def test_registry_nodes_view_and_health() -> None:
     """/nodes aggregates cards per node and probes health."""
     reg_url, reg = _start_registry(health_probe=True)
@@ -122,7 +132,7 @@ def test_registry_nodes_view_and_health() -> None:
     node_a.advertise(reg_url, endpoint=a_url)
     try:
         with RegistryClient(reg_url, timeout=10) as client:
-            view = client.get_nodes()
+            view = _observed_nodes(client, a_url, True)
             assert view["count"] == 1
             assert a_url in view["nodes"]
             assert view["nodes"][a_url]["cards"] == ["asset-a"]
@@ -132,7 +142,7 @@ def test_registry_nodes_view_and_health() -> None:
             # Stop the node -> probe flips to unhealthy after cache expiry.
             a_handle.stop()
             time.sleep(1.5)
-            view = client.get_nodes()
+            view = _observed_nodes(client, a_url, False)
             assert view["nodes"][a_url]["healthy"] is False
     finally:
         a_handle.stop()

@@ -4,6 +4,37 @@ All notable changes to GeoNexus (the reference stack) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/) and the
 project uses Semantic Versioning.
 
+## [Unreleased]
+
+## [1.1.4] - 2026-11-22
+
+### Added
+
+- Resource-to-GeoNode factory: bounded GeoJSON/CSV inputs, registered Python handlers,
+  allowlisted HTTP resources and explicit compute declarations, with executable GeoCards.
+- Readiness-v2 assessment, independent resource probes, durable remediation journal
+  and reviewed cross-node execution; scientific verification remains explicit.
+- Node-local authenticated invocation context, tenant workspaces/credentials/result ACLs,
+  shared sync/async quota admission, atomic reservation and idempotent persistent usage.
+- Evidence operations service and owner-local quota reconciliation CLI; self-report
+  lease sender, layered background probes, freshness, scoped signed peer receipts,
+  conflict adjudication, appeals and pinned-registry withdrawal/reinstatement subscriptions.
+- Shared planning/agent contracts consumed by Platform and GeoHarness.
+
+### Fixed
+
+- Registry node listing no longer waits for serial network probes.
+- Governed OGE/delegation paths require tenant-specific credentials; completed result
+  files require the owning tenant and subject. Meter failures retain uncertain reservations.
+- Earlier format/lint debt is normalized for the repository CI checks.
+
+### Boundaries
+
+- GeoCard static contracts and protocol versions are preserved; operations is opt-in.
+- Registries do not allocate remote tenant quota. Default accounting measures thread CPU,
+  not GPU/subprocess usage, and the reference SQLite stores are single-node implementations.
+- GitHub source/tag publication does not upload to PyPI or deploy Platform/GeoHarness.
+
 ## [1.1.2] - 2026-11-17
 
 ### Added
@@ -27,7 +58,7 @@ project uses Semantic Versioning.
   versions and unbound catalog items are documented, not silently hidden.
 - No PyPI publication is performed as part of the GitHub release.
 
-## [Unreleased]
+## Earlier development history
 
 ### Added
 

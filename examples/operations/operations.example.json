@@ -1,0 +1,31 @@
+{
+  "state_dir": "private-runtime/operations",
+  "registry_id": "local-registry",
+  "signing_key_file": "private-keys/registry.pem",
+  "daily_audits": 100,
+  "node_organizations": {
+    "example-node": "verified-provider-org"
+  },
+  "reviewers": [],
+  "announcements": [],
+  "api_principals": [
+    {
+      "key_env": "OPS_READ_KEY",
+      "subject": "local-reader",
+      "scopes": [
+        "operations:read"
+      ]
+    }
+  ],
+  "gateway_key_env": "GEONEXUS_OPERATIONS_GATEWAY_KEY",
+  "gateway_scopes": [
+    "operations:read",
+    "operations:audit",
+    "operations:endorse",
+    "operations:moderate",
+    "operations:resolve",
+    "nodes:appeal"
+  ],
+  "home_registries": {},
+  "peers": []
+}

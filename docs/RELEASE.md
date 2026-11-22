@@ -12,9 +12,10 @@ PyPI upload (needs credentials) and the tag.
    - [ ] `coverage run -m pytest && coverage report` ≥ 80%
 2. **Conformance** — `tests/conformance/` suites pass (GeoCard vectors,
    GeoMCP vectors); no vector may be changed without a spec discussion.
-3. **Versions agree** — `geonexus.__version__`,
-   `schemas/geocard.schema.json` (enum), `GeoMCP PROTOCOL_VERSION`,
-   `pyproject.toml [project].version` all match the release version.
+3. **Package versions agree** — `geonexus.__version__` and
+   `pyproject.toml [project].version` match the package release. GeoCard schema
+   versions and `GeoMCP PROTOCOL_VERSION` are independent protocol versions;
+   preserve them unless a separately reviewed protocol change requires a bump.
 4. **Docs** — `CHANGELOG.md` updated; spec docs (`docs/GEOCARD.md`,
    `docs/GEOMCP.md`) match the frozen behaviour; `docs/API_STABILITY.md`
    reflects any API changes.

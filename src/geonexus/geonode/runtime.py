@@ -40,6 +40,7 @@ class LocalRuntime:
         geocard_registry: Any | None = None,
         node_name: str = "local-node",
     ) -> None:
+        self.credential_resolver: Any = None
         self.skill_registry = skill_registry
         self.workdir = workdir
         self.geocard_registry = geocard_registry
@@ -74,12 +75,18 @@ class LocalRuntime:
             )
 
         resolved_cards = [self._resolve_card(card_id) for card_id in params.geocards]
+        from ..operations.identity import CURRENT, WORKSPACE
+
+        principal = CURRENT.get()
         context = SkillContext(
             request_id=params.request_id,
             spatial=params.spatial,
             temporal=params.temporal,
             geocards=[c for c in resolved_cards if c is not None],
-            workdir=self.workdir,
+            workdir=str(WORKSPACE.get()) if WORKSPACE.get() else self.workdir,
+            principal=principal,
+            tenant=principal.tenant if principal else None,
+            credential_resolver=getattr(self, "credential_resolver", None),
             node_name=self.node_name,
         )
 

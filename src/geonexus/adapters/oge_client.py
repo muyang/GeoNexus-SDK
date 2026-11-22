@@ -229,7 +229,7 @@ class OgeClient:
         process_id = data.get("processId", "")
         if not process_id:
             raise OgeExecutionError(
-                "Execute operator failed: no processId in response", resp.status_code
+                "Execute operator failed: no processId in response", status_code=resp.status_code
             )
         return OgeExecuteResponse(process_id=process_id)
 

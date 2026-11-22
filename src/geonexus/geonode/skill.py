@@ -26,6 +26,40 @@ class SkillContext:
     geocards: list[GeoCard] = field(default_factory=list)
     workdir: str | None = None
     node_name: str = "local-node"
+    principal: Any | None = None
+    tenant: str | None = None
+    credential_resolver: Any | None = None
+
+    def result_file(self, relative: str):
+        """Authenticated relative result URL; credentials stay in request headers."""
+        from urllib.parse import quote
+
+        if not self.principal or not self.request_id:
+            raise PermissionError("Governed request identity required")
+        path = self.resolve_path(relative)
+        if not path.is_file():
+            raise FileNotFoundError(relative)
+        return {
+            "href": "/operations/results/"
+            + quote(self.request_id, safe="")
+            + "/files/"
+            + quote(relative, safe="/"),
+            "bytes": path.stat().st_size,
+        }
+
+    def resolve_path(self, relative: str):
+        from pathlib import Path
+
+        from ..operations.identity import safe_child
+
+        if self.workdir is None:
+            raise PermissionError("No invocation workspace")
+        return safe_child(Path(self.workdir), relative)
+
+    def credential(self, resource: str, reference: str):
+        if self.principal is None or self.credential_resolver is None:
+            raise PermissionError("Tenant credential resolver unavailable")
+        return self.credential_resolver(self.principal, resource, reference)
 
 
 @dataclass

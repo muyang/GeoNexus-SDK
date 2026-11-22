@@ -22,7 +22,8 @@ from .models import (
     SkillEntry,
 )
 from .store import (
-    PluginEntryConflict, PluginEntryNotFound,
+    PluginEntryConflict,
+    PluginEntryNotFound,
     RegistryEntryConflict,
     RegistryEntryNotFound,
     RegistryStore,
@@ -95,6 +96,9 @@ class RegistryServer:
         self.health_cache_ttl = health_cache_ttl
         self._health_cache: dict[str, tuple[float, bool]] = {}
         self.peers = list(peers or ())
+        from ..operations.probes import ProbeManager
+
+        self.probes = ProbeManager(ttl=health_cache_ttl, probe=lambda url: self._probe_layers(url))
 
     def add_peer(self, peer_url: str) -> None:
         """Configure a peer registry for pull-based sync."""
@@ -456,32 +460,78 @@ class RegistryServer:
         for node_url, info in by_node.items():
             info["cards"] = sorted(set(info["cards"]))
             info["skills"] = sorted(set(info["skills"]))
-            info["healthy"] = self._probe_node(node_url) if self.health_probe else None
+            observation = self.probes.snapshot(node_url)
+            info["observation"] = observation
+            info["healthy"] = (
+                (
+                    True
+                    if observation["status"] == "available"
+                    else False
+                    if observation["status"] in {"degraded", "unavailable"}
+                    else None
+                )
+                if self.health_probe
+                else None
+            )
+        if self.health_probe:
+            self.probes.refresh(by_node)
         return {"count": len(by_node), "nodes": by_node}
 
-    def _probe_node(self, node_url: str) -> bool:
-        """Probe a node's /health endpoint with a short timeout (cached)."""
-        now = time.monotonic()
-        cached = self._health_cache.get(node_url)
-        if cached is not None and now - cached[0] < self.health_cache_ttl:
-            return cached[1]
-        healthy = False
-        try:
-            import httpx
+    def _probe_layers(self, node_url):
+        from ..operations.probes import protocol_probe
 
-            response = httpx.get(f"{node_url.rstrip('/')}/health", timeout=self.health_timeout)
-            data = response.json() if response.status_code == 200 else {}
-            healthy = response.status_code == 200 and data.get("status") == "ok"
-        except Exception as exc:  # noqa: BLE001 - probe is best-effort
-            logger.debug("Health probe failed for %s: %s", node_url, exc)
-        self._health_cache[node_url] = (now, healthy)
-        return healthy
+        return protocol_probe(
+            node_url,
+            self.health_timeout,
+            expected_tools=[
+                entry.skill.name for entry in self.store.list_skills() if entry.node_url == node_url
+            ],
+        )
+
+    def _probe_node(self, node_url: str) -> bool | None:
+        """Deprecated cached compatibility view; never performs network I/O."""
+        snapshot = self.probes.snapshot(node_url)
+        self.probes.refresh([node_url])
+        return (
+            True
+            if snapshot["status"] == "available"
+            else False
+            if snapshot["status"] in {"degraded", "unavailable"}
+            else None
+        )
+
+    def close(self):
+        self.probes.close()
 
     # ------------------------------------------------------------------ #
     # HTTP transport
     # ------------------------------------------------------------------ #
     def create_app(self) -> FastAPI:
-        app = FastAPI(title=f"GeoCard Registry: {self.name}", version=SERVICE_VERSION)
+        import asyncio
+        from contextlib import asynccontextmanager
+
+        @asynccontextmanager
+        async def lifespan(app):
+            async def refresh():
+                while True:
+                    if self.health_probe:
+                        self.nodes()  # cache reads and bounded background submissions only
+                    await asyncio.sleep(max(1, self.health_cache_ttl))
+
+            task = asyncio.create_task(refresh())
+            try:
+                yield
+            finally:
+                task.cancel()
+                from contextlib import suppress
+
+                with suppress(asyncio.CancelledError):
+                    await task
+                await asyncio.to_thread(self.close)
+
+        app = FastAPI(
+            title=f"GeoCard Registry: {self.name}", version=SERVICE_VERSION, lifespan=lifespan
+        )
 
         @app.post("/cards")
         async def register_card(request: Request) -> JSONResponse:
@@ -708,7 +758,6 @@ class RegistryServer:
             self._require_key(request)
             return self.sync_peers()
 
-
         @app.post("/plugins")
         async def publish_plugin(request: Request) -> JSONResponse:
             """发布插件条目。登记 ≠ 上架：默认 pending，approve 后才可被 install。"""
@@ -729,18 +778,19 @@ class RegistryServer:
             # URL 引荐必须带 sha256：没有校验和的下载地址是可投毒的
             if entry.install_ref.startswith(("http://", "https://")) and not entry.sha256:
                 raise HTTPException(
-                    status_code=422,
-                    detail="URL install_ref requires sha256 (install verifies it)")
+                    status_code=422, detail="URL install_ref requires sha256 (install verifies it)"
+                )
             entry.status = STATUS_PENDING  # 提交即待审，不接受自封 approved
             try:
                 self.store.register_plugin(entry)
             except PluginEntryConflict as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from None
-            return JSONResponse({"status": "published", "entry": entry.to_dict()},
-                                status_code=201)
+            return JSONResponse({"status": "published", "entry": entry.to_dict()}, status_code=201)
 
         @app.get("/plugins")
-        async def list_plugins(request: Request, status: str | None = None, q: str = "") -> dict[str, Any]:
+        async def list_plugins(
+            request: Request, status: str | None = None, q: str = ""
+        ) -> dict[str, Any]:
             # 与 /cards 同约定：不传 = 只看 approved；"all" = 全量（含待审）
             if status and status != STATUS_APPROVED:
                 self._require_key(request, "registry:review")
@@ -755,7 +805,9 @@ class RegistryServer:
         async def get_plugin(name: str, version: str, request: Request) -> dict[str, Any]:
             entry = self.store.get_plugin(name, version)
             if entry is None:
-                raise HTTPException(status_code=404, detail=f"Plugin not published: {name}@{version}")
+                raise HTTPException(
+                    status_code=404, detail=f"Plugin not published: {name}@{version}"
+                )
             if entry.status != STATUS_APPROVED:
                 self._require_key(request, "registry:review")
             return {"entry": entry.to_dict()}
@@ -765,9 +817,13 @@ class RegistryServer:
             self._require_key(request, "registry:review")
             body = await request.json() if request.headers.get("content-length") else {}
             try:
-                entry = self.store.review_plugin(name, version, approve=True,
-                                                 note=(body or {}).get("note"),
-                                                 by=(body or {}).get("by"))
+                entry = self.store.review_plugin(
+                    name,
+                    version,
+                    approve=True,
+                    note=(body or {}).get("note"),
+                    by=(body or {}).get("by"),
+                )
             except PluginEntryNotFound as exc:
                 raise HTTPException(status_code=404, detail=str(exc)) from None
             return {"status": "approved", "entry": entry.to_dict()}
@@ -777,9 +833,13 @@ class RegistryServer:
             self._require_key(request, "registry:review")
             body = await request.json() if request.headers.get("content-length") else {}
             try:
-                entry = self.store.review_plugin(name, version, approve=False,
-                                                 note=(body or {}).get("note"),
-                                                 by=(body or {}).get("by"))
+                entry = self.store.review_plugin(
+                    name,
+                    version,
+                    approve=False,
+                    note=(body or {}).get("note"),
+                    by=(body or {}).get("by"),
+                )
             except PluginEntryNotFound as exc:
                 raise HTTPException(status_code=404, detail=str(exc)) from None
             return {"status": "rejected", "entry": entry.to_dict()}
@@ -803,13 +863,14 @@ class RegistryServer:
     def start_in_thread(self, host: str | None = None, port: int | None = None) -> Any:
         """Start the registry HTTP server in a background thread (tests/embeds)."""
         import threading
-        import time
 
         import uvicorn
 
         config = uvicorn.Config(
-            self.create_app(), host=host or "127.0.0.1",
-            port=port if port is not None else 8790, log_level="warning",
+            self.create_app(),
+            host=host or "127.0.0.1",
+            port=port if port is not None else 8790,
+            log_level="warning",
         )
         server = uvicorn.Server(config)
         thread = threading.Thread(target=server.run, daemon=True)
@@ -839,4 +900,3 @@ class RegistryServer:
                 self._thread.join(timeout=timeout)
 
         return RunningRegistry(server, thread)
-

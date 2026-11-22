@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geonexus-sdk"
-version = "1.1.2"
+version = "1.1.4"
 description = "GeoNexus - federated geospatial intelligence: GeoCard, GeoMCP, GeoNode, GeoSkill"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,8 +30,8 @@ dependencies = [
 [project.urls]
 Homepage = "https://geonexus.org"
 Documentation = "https://geonexus.org/docs"
-Source = "https://github.com/geonexus/geonexus"
-Changelog = "https://github.com/geonexus/geonexus/blob/main/CHANGELOG.md"
+Source = "https://github.com/muyang/GeoNexus-SDK"
+Changelog = "https://github.com/muyang/GeoNexus-SDK/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
@@ -67,6 +67,9 @@ geonexus = "geonexus.cli:main"
 georegister = "geonexus.registration:main"
 geonode-admission = "geonexus.admission.cli:main"
 geonode-repair = "geonexus.remediation.__main__:main"
+geonode-factory = "geonexus.node_factory.__main__:main"
+geonode-ops = "geonexus.operations.__main__:main"
+geonode-quota = "geonexus.operations.quota_admin:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -128,3 +131,7 @@ omit = ["*/tests/*"]
 [tool.coverage.report]
 fail_under = 75
 show_missing = true
+
+[[tool.mypy.overrides]]
+module = ["neo4j", "fiona", "psycopg2", "psycopg2.*"]
+ignore_missing_imports = true

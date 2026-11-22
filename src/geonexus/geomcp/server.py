@@ -77,6 +77,7 @@ def _recipe_view(entry: Any) -> dict[str, Any]:
         }
     return dict(entry) if isinstance(entry, dict) else {"recipe": str(entry)}
 
+
 # Internal marker preventing delegation loops (never reaches skill handlers).
 DELEGATE_MARKER = "__geonode_delegate"
 
@@ -117,7 +118,6 @@ class _Tool:
         }
 
 
-
 def _json_safe(value: Any) -> Any:
     """传输层防御：把 Path / set 这类"能算出来但不能上线"的值转成 JSON 安全形态。
 
@@ -134,6 +134,8 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, (set, frozenset)):
         return sorted(str(v) for v in value)
     return value
+
+
 class GeoMCPServer:
     """GeoMCP capability server.
 
@@ -176,12 +178,17 @@ class GeoMCPServer:
         artifact_roots: list[str] | None = None,
         gaag_registry: Any | None = None,
         pushdown_defaults: dict[str, Any] | None = None,
+        api_key_principals: dict[str, dict[str, Any]] | None = None,
+        governance: Any | None = None,
     ) -> None:
         self.name = name
         self.engine = engine
         self.registry_url = registry_url
         self.forward_timeout = forward_timeout
         self.api_keys = set(api_keys or ())
+        self.api_key_principals = dict(api_key_principals or {})
+        self.api_keys.update(self.api_key_principals)
+        self.governance = governance
         self.forward_api_key = forward_api_key
         # 产物文件服务（GET /artifact）的白名单根（GeoNode 会传自己的 workdir）
         self.artifact_roots = [str(r) for r in (artifact_roots or [])]
@@ -300,8 +307,11 @@ class GeoMCPServer:
             "resources": list(self._resources.keys()),
             "skills": skills,
             # V2 特性广告：客户端按 capabilities 协商，不靠猜（协议冻结纪律）
-            "v2": {"contract_binding": self.gaag_registry is not None,
-                   "pushdown": True, "federation": True},
+            "v2": {
+                "contract_binding": self.gaag_registry is not None,
+                "pushdown": True,
+                "federation": True,
+            },
             "geocards": [c["id"] for c in cards],
             "geocard_ids": [c["id"] for c in cards],
             "recipes": self._recipe_summaries(),
@@ -309,6 +319,12 @@ class GeoMCPServer:
             # 这个节点能不能真的执行模型调用，而不是发出去才知道。
             "model_invocation": self.model_invocation_capability(),
             "recipe_planning": self.recipe_planning_capability(),
+            "operations": {
+                "enabled": self.governance is not None,
+                "quota_authority": "resource_owner",
+                "identity": "node_local",
+                "results": "subject_and_tenant_scoped" if self.governance else "legacy",
+            },
         }
 
     def _recipe_entries(self) -> list[Any]:
@@ -356,12 +372,17 @@ class GeoMCPServer:
         return {
             "enabled": True,
             "method": "geo.invoke",
-            "compute_gate": True,
+            "compute_gate": getattr(self.model_backend, "compute_gate", True),
             "providers": sorted(names() if callable(names) else (names or [])),
             "accepted_cards": ["model"],
         }
 
     def invoke(self, params: InvokeParams) -> dict[str, Any]:
+        if self.governance is not None:
+            return self.governance.run("geo.invoke", params, self._invoke_unmetered)
+        return self._invoke_unmetered(params)
+
+    def _invoke_unmetered(self, params: InvokeParams) -> dict[str, Any]:
         """Invoke a ``type: model`` GeoCard (``geo.invoke``).
 
         Synchronous by design: the caller gets the full
@@ -434,10 +455,9 @@ class GeoMCPServer:
                 )
         recipes = self._recipe_entries()
         if params.recipes is not None:
-            wanted = list(params.recipes)
             selected: list[Any] = []
             missing = []
-            for address in wanted:
+            for address in params.recipes:
                 found = self._resolve_recipe(address)
                 if found is None:
                     missing.append(address)
@@ -512,7 +532,9 @@ class GeoMCPServer:
                 return None
             return _RegistryRecipe(Recipe.from_dict(raw))
         except Exception:  # noqa: BLE001 - 注册中心不可达 = 本地也没有
-            logger.debug("Recipe lookup at %s failed for %s", self.registry_url, address, exc_info=True)
+            logger.debug(
+                "Recipe lookup at %s failed for %s", self.registry_url, address, exc_info=True
+            )
             return None
 
     def plan(self, params: PlanParams) -> dict[str, Any]:
@@ -591,6 +613,11 @@ class GeoMCPServer:
         return endpoint or uses
 
     def execute(self, params: ExecuteParams) -> dict[str, Any]:
+        if self.governance is not None:
+            return self.governance.run("geo.execute", params, self._execute_unmetered)
+        return self._execute_unmetered(params)
+
+    def _execute_unmetered(self, params: ExecuteParams) -> dict[str, Any]:
         """Execute a skill via the engine, gated by contract validation.
 
         When this node is bound to a shared registry (``registry_url``) and
@@ -628,13 +655,14 @@ class GeoMCPServer:
         federated_owners: dict[str, str] = {}
         if params.federated_sources:
             known = {c.id for c in resolved_cards}
-            for src in dict.fromkeys(params.federated_sources):   # 去重且保序
+            for src in dict.fromkeys(params.federated_sources):  # 去重且保序
                 card, owner, reg_url = self._resolve_federated(src)
                 if card.id not in known:
                     resolved_cards.append(card)
                     known.add(card.id)
-                federated_meta.append({"source": src, "card": card.id,
-                                       "owner": owner, "registry": reg_url})
+                federated_meta.append(
+                    {"source": src, "card": card.id, "owner": owner, "registry": reg_url}
+                )
                 federated_owners[card.id] = owner
 
         # 2. Contract satisfaction gating (registry / discovery -> contract).
@@ -643,21 +671,21 @@ class GeoMCPServer:
             spatial = params.spatial
             temporal = params.temporal
             for card in resolved_cards:
-                result = self.contract_validator.check(
+                contract_result = self.contract_validator.check(
                     card,
                     bbox=spatial.bbox if spatial else None,
                     crs=spatial.crs if spatial else None,
                     start=temporal.start if temporal else None,
                     end=temporal.end if temporal else None,
                 )
-                if not result.satisfied:
+                if not contract_result.satisfied:
                     raise GeoMCPProtocolError(
                         CONTRACT_NOT_SATISFIED,
                         f"GeoCard '{card.id}' does not satisfy the request contract",
                         {
                             "geocard": card.id,
-                            "reasons": result.reasons,
-                            "warnings": result.warnings,
+                            "reasons": contract_result.reasons,
+                            "warnings": contract_result.warnings,
                         },
                     )
 
@@ -667,10 +695,11 @@ class GeoMCPServer:
             pushdown_decision = self._decide_pushdown(params, resolved_cards)
             if pushdown_decision["decision"] == "push":
                 delegated, owner_url = self._delegate_to_owner(
-                    params, resolved_cards, known_owners=federated_owners)
+                    params, resolved_cards, known_owners=federated_owners
+                )
                 pushdown_decision["owner"] = owner_url
                 delegated["pushdown"] = pushdown_decision
-                if federated_meta:      # 委托结果也要带联邦溯源，不能半路丢
+                if federated_meta:  # 委托结果也要带联邦溯源，不能半路丢
                     delegated["federated"] = federated_meta
                 return delegated
 
@@ -706,8 +735,9 @@ class GeoMCPServer:
     # ------------------------------------------------------------------ #
     # V2 下推：在哪里算，先算一笔账
     # ------------------------------------------------------------------ #
-    def _decide_pushdown(self, params: ExecuteParams,
-                         resolved_cards: list[GeoCard]) -> dict[str, Any]:
+    def _decide_pushdown(
+        self, params: ExecuteParams, resolved_cards: list[GeoCard]
+    ) -> dict[str, Any]:
         """local（数据拉来本节点算）vs push（推到数据属主节点算）的成本决策。
 
         估算全部显式：请求的 pushdown_spec 覆盖节点缺省，缺省覆盖内置保守值；
@@ -716,7 +746,7 @@ class GeoMCPServer:
         """
         spec = dict(params.pushdown_spec or {})
         strategy = str(spec.get("strategy", "auto")).lower()
-        if strategy == "migrate":          # 方案文档用词：migrate = 数据迁来算
+        if strategy == "migrate":  # 方案文档用词：migrate = 数据迁来算
             strategy = "local"
         if strategy not in ("local", "push", "auto"):
             raise GeoMCPProtocolError(
@@ -724,8 +754,10 @@ class GeoMCPServer:
                 f"pushdown_spec.strategy 只认 local|migrate|push|auto，收到 {strategy!r}",
                 {"field": "pushdown_spec.strategy"},
             )
-        est = {**self.pushdown_defaults, **{k: v for k, v in spec.items()
-                                            if k != "strategy" and v is not None}}
+        est = {
+            **self.pushdown_defaults,
+            **{k: v for k, v in spec.items() if k != "strategy" and v is not None},
+        }
         data_bytes = est.get("data_bytes")
         bandwidth = est.get("bandwidth_bps")
         remote_queue = est.get("remote_queue_s")
@@ -733,9 +765,9 @@ class GeoMCPServer:
 
         pull_s = push_s = None
         if data_bytes is not None and bandwidth:
-            pull_s = round(float(data_bytes) / float(bandwidth), 3)   # 数据拉来本节点
+            pull_s = round(float(data_bytes) / float(bandwidth), 3)  # 数据拉来本节点
         if remote_queue is not None:
-            push_s = round(float(remote_queue), 3)                    # 属主排队+远端执行开销
+            push_s = round(float(remote_queue), 3)  # 属主排队+远端执行开销
 
         if strategy == "local":
             decision, why = "local", "strategy=local（调用方指定，数据迁移成本自担）"
@@ -744,8 +776,10 @@ class GeoMCPServer:
         else:  # auto
             if pull_s is None or push_s is None:
                 decision = "local"
-                why = ("auto 回退 local：估算不全（缺 data_bytes/bandwidth_bps/"
-                       "remote_queue_s 之一），不做无依据的决策")
+                why = (
+                    "auto 回退 local：估算不全（缺 data_bytes/bandwidth_bps/"
+                    "remote_queue_s 之一），不做无依据的决策"
+                )
                 reasons.append("missing-estimates")
             elif push_s < pull_s:
                 decision, why = "push", f"auto：push 估算 {push_s}s < 拉数据 {pull_s}s"
@@ -754,16 +788,23 @@ class GeoMCPServer:
         return {
             "requested": str(spec.get("strategy", "auto")),
             "decision": decision,
-            "owner": None,                       # _delegate_to_owner 解析后回填
-            "estimates": {"pull_data_s": pull_s, "push_exec_s": push_s,
-                          "data_bytes": data_bytes, "bandwidth_bps": bandwidth,
-                          "remote_queue_s": remote_queue},
+            "owner": None,  # _delegate_to_owner 解析后回填
+            "estimates": {
+                "pull_data_s": pull_s,
+                "push_exec_s": push_s,
+                "data_bytes": data_bytes,
+                "bandwidth_bps": bandwidth,
+                "remote_queue_s": remote_queue,
+            },
             "reasons": reasons + [why],
         }
 
-    def _delegate_to_owner(self, params: ExecuteParams,
-                           resolved_cards: list[GeoCard],
-                           known_owners: dict[str, str] | None = None) -> dict[str, Any]:
+    def _delegate_to_owner(
+        self,
+        params: ExecuteParams,
+        resolved_cards: list[GeoCard],
+        known_owners: dict[str, str] | None = None,
+    ) -> tuple[dict[str, Any], str]:
         """push 决策落地：解析属主节点并委托（复用一跳委托语义）。"""
         if not self.registry_url:
             raise GeoMCPProtocolError(
@@ -781,7 +822,7 @@ class GeoMCPServer:
                         entry = registry.get(card.id)
                     except RegistryClientError as miss:
                         if miss.code == 404:
-                            continue          # 查无此卡 → 走 owner_unknown，不是查询故障
+                            continue  # 查无此卡 → 走 owner_unknown，不是查询故障
                         raise
                     if isinstance(entry, dict) and entry.get("node_url"):
                         owners[card.id] = entry["node_url"]
@@ -806,8 +847,12 @@ class GeoMCPServer:
                 {"reason": "multi_owner", "owners": target},
             )
         unknown = [c.id for c in resolved_cards if self._resolve_card(c.id) is None]
-        return (self._delegate(params, unknown or [c.id for c in resolved_cards],
-                               extra_owners=known_owners), target[0])
+        return (
+            self._delegate(
+                params, unknown or [c.id for c in resolved_cards], extra_owners=known_owners
+            ),
+            target[0],
+        )
 
     def _resolve_federated(self, source: str) -> tuple[GeoCard, str, str]:
         """解析一条跨注册中心引用：``<registry_url>#<card_id>``。
@@ -839,8 +884,11 @@ class GeoMCPServer:
             raise GeoMCPProtocolError(
                 FEDERATION_UNRESOLVED,
                 f"联邦条目未批准，拒绝引用：{source}",
-                {"reason": "not_approved", "source": source,
-                 "status": entry.get("status") if isinstance(entry, dict) else None},
+                {
+                    "reason": "not_approved",
+                    "source": source,
+                    "status": entry.get("status") if isinstance(entry, dict) else None,
+                },
             )
         try:
             card = GeoCard.model_validate(entry["card"])
@@ -877,9 +925,7 @@ class GeoMCPServer:
         if self._contract_gate is None:
             self._contract_gate = ContractGate()
         # 意图文本 = 技能名 + 参数值（词面相似度对确定性嵌入是可复现的）
-        query_text = " ".join(
-            [params.skill, *(str(v) for v in list(params.params.values())[:8])]
-        )
+        query_text = " ".join([params.skill, *(str(v) for v in list(params.params.values())[:8])])
         spatial = params.spatial
         temporal = params.temporal
         result = self._contract_gate.gate(
@@ -920,8 +966,9 @@ class GeoMCPServer:
         self.registry_url = registry_url
         logger.info("GeoMCP server '%s' registry binding: %s", self.name, registry_url)
 
-    def _delegate(self, params: ExecuteParams, unknown: list[str],
-                  extra_owners: dict[str, str] | None = None) -> dict[str, Any]:
+    def _delegate(
+        self, params: ExecuteParams, unknown: list[str], extra_owners: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         """Forward a request to the node that owns the first unknown card.
 
         One-hop semantics: the forwarded request carries the delegation
@@ -961,6 +1008,13 @@ class GeoMCPServer:
             # Present this node's outbound credential to the owner so the
             # delegated execution authenticates (per-node key model).
             forward_key = self.forward_api_key
+            if self.governance is not None:
+                from ..operations.identity import CURRENT
+
+                context = CURRENT.get()
+                if context is None or self.governance.credentials is None:
+                    raise GeoMCPProtocolError(2011, "Tenant-scoped delegation credential required")
+                forward_key = self.governance.credentials(context, unknown[0], "delegate:" + owner)
             with GeoMCPClient(owner, timeout=self.forward_timeout, api_key=forward_key) as client:
                 return client.execute(
                     skill=params.skill,
@@ -1042,19 +1096,92 @@ class GeoMCPServer:
                 allow_headers=["Content-Type", "X-API-Key", "Authorization"],
             )
 
-        def _require_execute_key(request: Request, payload: dict[str, Any]) -> None:
-            if not self.api_keys:
-                return
-            method = payload.get("method")
-            # 两个都是**写**方法：会占用算力、可能产生费用，不能匿名开放
-            if method not in WRITE_METHODS:
-                return
-            supplied = request.headers.get("X-API-Key")
-            if supplied not in self.api_keys:
-                raise GeoMCPProtocolError(
-                    INVALID_PARAMS,
-                    f"{method} requires a valid X-API-Key header",
+        from starlette.concurrency import run_in_threadpool
+
+        from ..operations.identity import invocation, resolve_key
+
+        def authenticated(request):
+            return resolve_key(
+                request.headers.get("X-API-Key"), self.api_key_principals, self.api_keys
+            )
+
+        def dispatch_authenticated(request, payload):
+            if not isinstance(payload, dict):
+                return self._dispatcher.dispatch(payload)
+            if payload.get("method") in WRITE_METHODS and (self.api_keys or self.governance):
+                try:
+                    context = authenticated(request)
+                except GeoMCPProtocolError:
+                    if self.governance is None and not self.api_key_principals:
+                        raise GeoMCPProtocolError(
+                            INVALID_PARAMS, "A valid X-API-Key header is required"
+                        ) from None
+                    raise
+                context.require("geo:execute")
+                with invocation(context):
+                    return self._dispatcher.dispatch(payload)
+            return self._dispatcher.dispatch(payload)
+
+        @app.get("/operations/quota")
+        def quota_status(request: Request):
+            if self.governance is None:
+                return JSONResponse(
+                    {"error": "Node-local governance not configured"}, status_code=503
                 )
+            try:
+                context = authenticated(request)
+                from dataclasses import asdict
+
+                return {
+                    **self.governance.ledger.summary(context),
+                    "limits": asdict(self.governance.limits(context)),
+                }
+            except GeoMCPProtocolError:
+                return JSONResponse({"error": "Node identity required"}, status_code=403)
+
+        @app.get("/operations/results/{request_id}")
+        def invocation_result(request_id: str, request: Request):
+            if self.governance is None:
+                return JSONResponse(
+                    {"error": "Node-local governance not configured"}, status_code=503
+                )
+            try:
+                context = authenticated(request)
+                return self.governance.ledger.result(context, request_id)
+            except (GeoMCPProtocolError, PermissionError):
+                return JSONResponse({"error": "Result unavailable"}, status_code=403)
+
+        @app.get("/operations/results/{request_id}/files/{relative:path}")
+        def invocation_file(request_id: str, relative: str, request: Request):
+            import hashlib
+
+            from fastapi.responses import FileResponse
+
+            from ..operations.identity import safe_child
+
+            if self.governance is None:
+                return JSONResponse(
+                    {"error": "Node-local governance not configured"}, status_code=503
+                )
+            try:
+                context = authenticated(request)
+                record = self.governance.ledger.result(context, request_id)
+                if record["status"] != "completed":
+                    raise PermissionError("Result not completed")
+                base = safe_child(self.governance.root, context.namespace)
+                base = safe_child(base, hashlib.sha256(request_id.encode()).hexdigest())
+                path = safe_child(base, relative)
+                if not path.is_file():
+                    raise PermissionError("Result unavailable")
+                return FileResponse(
+                    path,
+                    headers={
+                        "Cache-Control": "private, no-store",
+                        "X-Content-Type-Options": "nosniff",
+                    },
+                )
+            except (GeoMCPProtocolError, PermissionError, ValueError):
+                return JSONResponse({"error": "Result unavailable"}, status_code=403)
 
         @app.post("/geomcp")
         async def geomcp_endpoint(request: Request) -> JSONResponse:
@@ -1072,22 +1199,28 @@ class GeoMCPServer:
                     },
                     status_code=400,
                 )
-            try:
-                _require_execute_key(request, payload)
-            except GeoMCPProtocolError as exc:
+            if not isinstance(payload, dict):
                 return JSONResponse(
                     {
                         "jsonrpc": "2.0",
-                        "id": payload.get("id"),
-                        "error": {
-                            "code": exc.code,
-                            "message": str(exc),
-                            "data": exc.data,
-                        },
+                        "id": None,
+                        "error": {"code": -32600, "message": "GeoMCP expects one JSON-RPC object"},
                     },
-                    status_code=401,
+                    status_code=400,
                 )
-            response = self._dispatcher.dispatch(payload)
+            try:
+                response = await run_in_threadpool(dispatch_authenticated, request, payload)
+            except GeoMCPProtocolError as exc:
+                return JSONResponse(
+                    {"jsonrpc": "2.0", "id": payload.get("id"), "error": exc.to_error()},
+                    status_code=(403 if exc.data and "scope" in exc.data else 401)
+                    if exc.code == 2011
+                    else 429
+                    if exc.code == 2010
+                    else 401
+                    if exc.code == INVALID_PARAMS
+                    else 400,
+                )
             status = 200
             if response.get("error") and response["error"].get("code") in (
                 -32700,
@@ -1105,21 +1238,34 @@ class GeoMCPServer:
             白名单 = 构造参数（GeoNode 传 workdir）+ GEONODE_ARTIFACT_ROOTS + 进程 CWD；
             配置了 api_keys 的节点，取产物同样要带 X-API-Key —— 结果文件可能含敏感内容。
             """
+            if self.governance is not None:
+                return JSONResponse(
+                    {"error": "Use tenant-scoped operations/results; arbitrary paths are disabled"},
+                    status_code=403,
+                )
             import mimetypes
             import os as _os
 
             from fastapi.responses import FileResponse as _FileResponse
 
             if self.api_keys and request.headers.get("X-API-Key") not in self.api_keys:
-                return JSONResponse({"error": "artifact requires a valid X-API-Key header"}, status_code=401)
+                return JSONResponse(
+                    {"error": "artifact requires a valid X-API-Key header"}, status_code=401
+                )
             roots = list(self.artifact_roots)
-            roots += [r for r in _os.environ.get("GEONODE_ARTIFACT_ROOTS", "").split(_os.pathsep) if r]
+            roots += [
+                r for r in _os.environ.get("GEONODE_ARTIFACT_ROOTS", "").split(_os.pathsep) if r
+            ]
             roots.append(_os.getcwd())
             target = _os.path.realpath(_os.path.abspath(path))
-            allowed = any(target == r or target.startswith(r + _os.sep)
-                          for r in (_os.path.realpath(x) for x in roots))
+            allowed = any(
+                target == r or target.startswith(r + _os.sep)
+                for r in (_os.path.realpath(x) for x in roots)
+            )
             if not allowed:
-                return JSONResponse({"error": "artifact path is outside the node's allowed roots"}, status_code=403)
+                return JSONResponse(
+                    {"error": "artifact path is outside the node's allowed roots"}, status_code=403
+                )
             if not _os.path.isfile(target):
                 return JSONResponse({"error": "artifact not found"}, status_code=404)
             media = mimetypes.guess_type(target)[0] or "application/octet-stream"

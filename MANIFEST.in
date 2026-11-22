@@ -1,3 +1,6 @@
 include LICENSE
+include examples/resource_node_demo.py
+include examples/federated_operations_demo.py
+recursive-include examples/operations *.json
 recursive-include docs *.md *.json *.csv *.pdf
 recursive-include tools/remediation-toolkit *.md *.py

@@ -182,7 +182,7 @@ class OgeExecutor:
                 process_id=process_id,
                 operator_name=operator_name,
                 status="failed",
-                error_message=str(exc.message),
+                error_message=str(exc),
                 elapsed_seconds=time.time() - start,
             )
             self._audit(result, request_id)

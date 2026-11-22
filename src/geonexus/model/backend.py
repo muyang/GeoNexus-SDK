@@ -152,7 +152,7 @@ class ModelBackend:
         if not outcome.model_id:
             outcome.model_id = getattr(card, "id", None)
         with self._lock:
-            self._last[outcome.request_id or getattr(card, "id", "")] = outcome
+            self._last[str(outcome.request_id or getattr(card, "id", "") or "")] = outcome
         return outcome
 
     def provider_names(self) -> list[str]:

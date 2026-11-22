@@ -24,9 +24,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
-
-from .geocard import GeoCard
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     from .registry import RegistryClient
@@ -135,8 +133,13 @@ def _gpu_satisfies(required: Any, provided: Any) -> bool:
     )
 
 
+class _RuntimeRequest(Protocol):
+    id: str
+    runtime: Any
+
+
 def match_resource(
-    model_card: GeoCard,
+    model_card: _RuntimeRequest,
     capabilities: list[ComputeCapability],
     *,
     strict: bool = False,
@@ -178,7 +181,9 @@ def match_resource(
         if req_cpu is not None:
             if cap.cpu is None:
                 node_reasons.append(
-                    f"cpu: model needs {req_cpu}, node capacity unknown (" + ("rejected" if strict else "assumed ok") + ")"
+                    f"cpu: model needs {req_cpu}, node capacity unknown ("
+                    + ("rejected" if strict else "assumed ok")
+                    + ")"
                 )
                 if strict:
                     ok = False
@@ -188,7 +193,9 @@ def match_resource(
         if req_mem is not None:
             if cap.memory_gb is None:
                 node_reasons.append(
-                    f"memory: model needs {req_mem:.1f}Gi, node capacity unknown (" + ("rejected" if strict else "assumed ok") + ")"
+                    f"memory: model needs {req_mem:.1f}Gi, node capacity unknown ("
+                    + ("rejected" if strict else "assumed ok")
+                    + ")"
                 )
                 if strict:
                     ok = False

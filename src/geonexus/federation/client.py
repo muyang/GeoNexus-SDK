@@ -19,7 +19,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 from ..cafe import CentralServer, PushdownRequest, RemoteWorker, TaskStatus
 from ..registry import RegistryClient, RegistryClientError
@@ -190,7 +191,10 @@ class FederatedGeoMCPClient:
                 temporal=temporal,
                 # request_id 落到任务的 id 上：远端用它关联自己的事件流
                 task_id=request_id
-                or PushdownRequest.__dataclass_fields__["task_id"].default_factory(),
+                or cast(
+                    Callable[[], str],
+                    PushdownRequest.__dataclass_fields__["task_id"].default_factory,
+                )(),
             ),
         )
         return result
@@ -237,7 +241,10 @@ class FederatedGeoMCPClient:
                     spatial=spatial,
                     temporal=temporal,
                     task_id=request_id
-                    or PushdownRequest.__dataclass_fields__["task_id"].default_factory(),
+                    or cast(
+                        Callable[[], str],
+                        PushdownRequest.__dataclass_fields__["task_id"].default_factory,
+                    )(),
                 ),
             )
             results.append({"node": node_url, "cards": node_cards, "result": result})

@@ -70,7 +70,7 @@ class LLMRepair:
 
         Returns the original code if LLM unavailable or call fails.
         """
-        if not self.available:
+        if self._client is None:
             return code  # caller falls back to deterministic repair
 
         prompt = CODE_REPAIR_PROMPT.format(code=code, error=error)[:8000]

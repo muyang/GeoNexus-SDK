@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import builtins
 import json
 import logging
 import sqlite3
@@ -46,7 +47,7 @@ class GAAGRegistry:
         self._contracts: dict[str, GAAGContract] = {}
         self._persist_path = persist_path
         self._backend = backend
-        self._pgvector = None
+        self._pgvector: Any = None
         if backend == "pgvector":
             self._init_pgvector()
         elif persist_path:
@@ -92,7 +93,7 @@ class GAAGRegistry:
         contract_id: str | None = None,
         name: str | None = None,
         description: str | None = None,
-        embedding: list[float] | None = None,
+        embedding: builtins.list[float] | None = None,
     ) -> GAAGContract:
         """One-shot: scan a file and register the resulting contract."""
         contract = scan_asset_to_contract(
@@ -119,7 +120,7 @@ class GAAGRegistry:
             return self._pgvector.get(contract_id)
         return self._contracts.get(contract_id)
 
-    def list(self, asset_type: str | None = None) -> list[GAAGContract]:
+    def list(self, asset_type: str | None = None) -> builtins.list[GAAGContract]:
         if self._pgvector:
             return self._pgvector.list(asset_type)
         contracts = list(self._contracts.values())
@@ -128,14 +129,14 @@ class GAAGRegistry:
         return contracts
 
     def search_semantic(
-        self, query_text: str, k: int = 5, bbox: list[float] | None = None
-    ) -> list[tuple[GAAGContract, float]]:
+        self, query_text: str, k: int = 5, bbox: builtins.list[float] | None = None
+    ) -> builtins.list[tuple[GAAGContract, float]]:
         if self._pgvector:
             return self._pgvector.search_semantic(query_text, k=k, bbox=bbox)
         from .embed import embed_text
 
         qvec = embed_text(query_text)
-        scored: list[tuple[GAAGContract, float]] = []
+        scored: builtins.list[tuple[GAAGContract, float]] = []
         for contract in self._contracts.values():
             emb = contract.semantic_embedding
             score = cosine_similarity(qvec, emb) if emb else 0.0
@@ -157,6 +158,7 @@ class GAAGRegistry:
 
     # -- persistence -------------------------------------------------------- #
     def _persist_one(self, contract: GAAGContract) -> None:
+        assert self._persist_path is not None
         conn = _sqlite(self._persist_path)
         conn.execute(
             """
@@ -178,6 +180,7 @@ class GAAGRegistry:
         conn.commit()
 
     def _load_from_sqlite(self) -> None:
+        assert self._persist_path is not None
         rows = (
             _sqlite(self._persist_path)
             .execute(
@@ -212,7 +215,7 @@ class ContractGateResult:
     contract_id: str
     semantic_similarity: float
     semantic_ok: bool
-    contract_reasons: list[str] = field(default_factory=list)
+    contract_reasons: builtins.list[str] = field(default_factory=list)
     contract_ok: bool = False
     message: str = ""
 
@@ -245,11 +248,11 @@ class ContractGate:
         contract: GAAGContract,
         query_text: str,
         *,
-        bbox: list[float] | None = None,
+        bbox: builtins.list[float] | None = None,
         crs: str | None = None,
         start: str | None = None,
         end: str | None = None,
-        required_bands: list[str] | None = None,
+        required_bands: builtins.list[str] | None = None,
         required_resolution: float | None = None,
         semantic_threshold: float | None = None,
     ) -> ContractGateResult:
@@ -297,7 +300,7 @@ class ContractGate:
         )
 
 
-def _embed(text: str) -> list[float]:
+def _embed(text: str) -> builtins.list[float]:
     from .embed import embed_text
 
     return embed_text(text)

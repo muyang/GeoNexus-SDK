@@ -68,6 +68,7 @@ class InvokeParams(BaseModel):
     """Parameters of ``geo.invoke`` —— 调用一个 ``type: model`` 的 GeoCard."""
 
     model: str = Field(description="model GeoCard id to invoke.")
+    request_id: str | None = None
     inputs: dict[str, Any] = Field(
         default_factory=dict,
         description="Inputs named after the card's declared inputs.",

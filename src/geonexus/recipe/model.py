@@ -143,7 +143,9 @@ class RecipeStep(BaseModel):
         default_factory=dict, description="cpu / memory_mb / gpu, as a reservation."
     )
     timeout_seconds: float | None = Field(default=None, description="Per-step timeout.")
-    max_attempts: int = Field(default=0, ge=0, description="Extra attempts after a retryable failure.")
+    max_attempts: int = Field(
+        default=0, ge=0, description="Extra attempts after a retryable failure."
+    )
     description: str = ""
 
     @field_validator("id", "uses")
@@ -198,7 +200,9 @@ class RecipeOutput(BaseModel):
         alias="from",
         description="Where it comes from, e.g. 's3.report' (step id . output name).",
     )
-    role: str = Field(default="knowledge", description="One of: " + ", ".join(COMPONENT_ROLES) + ".")
+    role: str = Field(
+        default="knowledge", description="One of: " + ", ".join(COMPONENT_ROLES) + "."
+    )
     media_type: str | None = None
     description: str = ""
 
@@ -336,10 +340,10 @@ class Recipe(BaseModel):
                 problems.append(f"duplicate output name: {out.name}")
             seen_outputs.add(out.name)
             step_id, output = out.parts()
-            step = by_id.get(step_id)
-            if step is None:
+            output_step = by_id.get(step_id)
+            if output_step is None:
                 problems.append(f"output '{out.name}' comes from unknown step '{step_id}'")
-            elif step.outputs and output not in step.outputs:
+            elif output_step.outputs and output not in output_step.outputs:
                 problems.append(
                     f"output '{out.name}': step '{step_id}' does not declare output '{output}'"
                 )
@@ -351,7 +355,9 @@ class Recipe(BaseModel):
                     continue
                 target, _, field = ref[len("step://") :].partition("/")
                 if target not in by_id:
-                    problems.append(f"step '{step.id}' input '{name}' reads unknown step '{target}'")
+                    problems.append(
+                        f"step '{step.id}' input '{name}' reads unknown step '{target}'"
+                    )
                 elif field and by_id[target].outputs and field not in by_id[target].outputs:
                     problems.append(
                         f"step '{step.id}' input '{name}': step '{target}' "
@@ -456,7 +462,8 @@ class Recipe(BaseModel):
 
         return yaml.safe_dump(self.to_dict(), allow_unicode=True, sort_keys=False)
 
-    def validate(self) -> Recipe:
+    def validate(self) -> Recipe:  # type: ignore[override]
+        # Preserve the published instance revalidation API, separate from BaseModel.validate.
         """重新跑一遍全部校验，失败抛 :class:`RecipeValidationError`。"""
         try:
             return Recipe.model_validate(self.to_dict())

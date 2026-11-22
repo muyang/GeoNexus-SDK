@@ -13,7 +13,12 @@
         "source_verified",
         "data_access",
         "reproducibility",
-        "scientific_validation"
+        "scientific_validation",
+        "execution_verified",
+        "contract_verified",
+        "license_verified",
+        "release_verified",
+        "data_coverage"
       ],
       "title": "Check",
       "type": "string"

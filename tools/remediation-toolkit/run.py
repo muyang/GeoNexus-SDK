@@ -13,5 +13,6 @@ with TemporaryDirectory(prefix="geonode-repair-") as directory:
         archive.extractall(directory)
     sys.path.insert(0, directory)
     from geonexus.remediation.__main__ import main
+
     code = main()
 raise SystemExit(code)

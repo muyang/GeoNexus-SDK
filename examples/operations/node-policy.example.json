@@ -1,0 +1,32 @@
+{
+  "state_dir": "private-runtime/node",
+  "default_limits": {
+    "max_concurrent": 2,
+    "daily_executions": 1000,
+    "monthly_cpu_seconds": 3600,
+    "estimated_cpu_seconds": 1,
+    "max_output_bytes": 4194304,
+    "requests_per_minute": 60
+  },
+  "principals": [
+    {
+      "key_env": "DEMO_NODE_KEY",
+      "subject": "researcher",
+      "tenant": "institution-a",
+      "issuer": "local",
+      "scopes": [
+        "geo:execute",
+        "geo:read-results"
+      ]
+    }
+  ],
+  "credentials": [
+    {
+      "issuer": "local",
+      "tenant": "institution-a",
+      "resource": "example.data",
+      "reference": "node-secret-ref",
+      "key_env": "UPSTREAM_RESOURCE_KEY"
+    }
+  ]
+}

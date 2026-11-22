@@ -331,7 +331,7 @@ class TaskGraph:
                     "state": self._tasks[tid].state.value,
                     "depends_on": list(self._tasks[tid].depends_on),
                     "kind": self._tasks[tid].kind.value,
-                    "error": (self.error_of(tid).to_dict() if self.error_of(tid) else None),
+                    "error": (error.to_dict() if (error := self.error_of(tid)) else None),
                 }
                 for tid in self._order
             ],

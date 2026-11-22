@@ -27,10 +27,13 @@ def main(argv=None):
     try:
         if args.command == "schemas":
             args.output.mkdir(parents=True, exist_ok=True)
+            from pydantic import BaseModel
+
             from .models import Evidence
             from .transport import ReviewRequest
 
-            for model in [NodeAnnouncement, Evidence, ReviewRequest]:
+            models: list[type[BaseModel]] = [NodeAnnouncement, Evidence, ReviewRequest]
+            for model in models:
                 (args.output / (model.__name__ + ".schema.json")).write_text(
                     json.dumps(model.model_json_schema(), indent=2), encoding="utf-8"
                 )

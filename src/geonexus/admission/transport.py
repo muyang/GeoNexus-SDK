@@ -72,6 +72,10 @@ def create_admission_app(service: AdmissionService, authenticate: Callable):
     async def declaration(node_id: str, identity: Principal = Depends(actor)):
         return service.declaration(node_id, identity)
 
+    @app.get("/api/v1/nodes/{node_id}/assessment-document")
+    async def assessment_document(node_id: str, identity: Principal = Depends(actor)):
+        return service.assessment_document(node_id, identity)
+
     @app.get("/api/v1/nodes/{node_id}/reviews")
     async def review_history(node_id: str, identity: Principal = Depends(actor)):
         return {"items": service.history(node_id, identity)}

@@ -8,7 +8,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from ..geocard import GeoCard, compose_visibility, effective_visibility
 from .models import AccessContext, Envelope, Evidence, NodeAnnouncement, Principal, digest, utcnow
@@ -31,6 +31,7 @@ class AdmissionService:
             raise ValueError("AdmissionService requires a persistent SQLite file")
         self.path = str(path)
         self.policy = policy or RatingPolicy()
+        self.operations: Any = None
         with self._db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS announcements (
@@ -67,6 +68,8 @@ class AdmissionService:
     ):
         actor.require("nodes:submit")
         declaration = NodeAnnouncement.model_validate_json(declaration.model_dump_json())
+        if self.operations and declaration.node.node_id not in self.operations.node_organizations:
+            raise ValueError("Verified organization enrollment is required for operations")
         now = now or utcnow()
         if declaration.declared_at > now + timedelta(minutes=5) or declaration.expires_at <= now:
             raise ValueError("Announcement expired, too short-lived or future-dated")
@@ -100,6 +103,8 @@ class AdmissionService:
                     declaration.model_dump_json(),
                 ),
             )
+        if self.operations:
+            self.operations.track(declaration, actor.subject)
         report = self.assess(declaration.node.node_id, now=now)
         with self._db() as db:
             db.execute(
@@ -160,11 +165,37 @@ class AdmissionService:
                 "announcement": announcement.model_dump(mode="json"),
             }
 
+    def own_declaration(self, node_id: str, actor: Principal):
+        actor.require("nodes:submit")
+        with self._db() as db:
+            row, announcement = self._load(db, node_id)
+            if row["submitted_by"] != actor.subject:
+                raise PermissionError(
+                    "Only the authenticated publisher can read this owner snapshot"
+                )
+            return {
+                "manifest_digest": announcement.digest,
+                "announcement": announcement.model_dump(mode="json"),
+            }
+
     def _evidence(self, db, node_id):
-        return [
+        entries = [
             Evidence.model_validate_json(r["payload"])
             for r in db.execute("SELECT payload FROM observations WHERE node_id=?", (node_id,))
         ]
+        if self.operations:
+            accepted = {
+                r["id"]
+                for r in self.operations.state(node_id)["receipts"]
+                if r["disposition"] == "accepted"
+            }
+            entries = [
+                e
+                for e in entries
+                if not e.reference.startswith("signed-review:")
+                or e.reference.split(":", 1)[1] in accepted
+            ]
+        return entries
 
     def assess(self, node_id: str, *, now: datetime | None = None):
         now = now or utcnow()
@@ -172,6 +203,7 @@ class AdmissionService:
             _, announcement = self._load(db, node_id)
             evidence = self._evidence(db, node_id)
         return {
+            **({"operations": self.operations.state(node_id)} if self.operations else {}),
             "manifest_digest": announcement.digest,
             "policy_version": self.policy.version,
             "node": rate_node(announcement, evidence, policy=self.policy, now=now).model_dump(
@@ -192,6 +224,26 @@ class AdmissionService:
             (node_id, subject, manifest_digest),
         ).fetchone()
         return row["status"] if row else "pending"
+
+    def assessment_document(self, node_id: str, actor: Principal, *, now=None):
+        from .assessment import assessment_document
+
+        snapshot = self.declaration(node_id, actor)
+        announcement = NodeAnnouncement.model_validate(snapshot["announcement"])
+        return assessment_document(announcement, self.assess(node_id, now=now))
+
+    def evidence_status(self, node_id: str, subject_digest: str, actor: Principal, *, now=None):
+        actor.require("nodes:review")
+        with self._db() as db:
+            _, announcement = self._load(db, node_id)
+            if subject_digest not in {
+                announcement.digest,
+                *(r.digest for r in announcement.resources),
+            }:
+                raise ValueError("Evidence subject is not current")
+            return observed(
+                self._evidence(db, node_id), subject_digest, self.policy, now or utcnow()
+            )
 
     def status(self, node_id: str):
         with self._db() as db:
@@ -248,6 +300,14 @@ class AdmissionService:
                     )
                 target = "resource:" + resource.resource_id
             elif subject == "node" and resource_id is None:
+                if (
+                    decision == "approved"
+                    and self.policy.version == "readiness-v2"
+                    and rate_node(
+                        announcement, self._evidence(db, node_id), policy=self.policy, now=now
+                    ).blockers
+                ):
+                    raise ValueError("Current independent node checks must pass before approval")
                 target = "node"
             else:
                 raise ValueError("Invalid review subject")
@@ -305,6 +365,10 @@ class AdmissionService:
                     return None
 
                 evidence = self._evidence(db, row["node_id"])
+                node_ready = (
+                    self.policy.version != "readiness-v2"
+                    or not rate_node(declaration, evidence, policy=self.policy, now=now).blockers
+                )
                 reachability = observed(evidence, declaration.digest, self.policy, now).get(
                     "endpoint_reachable"
                 )
@@ -318,11 +382,17 @@ class AdmissionService:
                         continue
                     rating = rate_resource(resource, evidence, policy=self.policy, now=now)
                     binding = resource.binding
+                    operational_blockers = (
+                        self.operations.blockers(row["node_id"], resource.resource_id)
+                        if self.operations
+                        else []
+                    )
                     result.append(
                         {
                             "kind": resource.card["type"].title(),
                             "state": {
                                 "mode": "Governed",
+                                "operations_blockers": operational_blockers,
                                 "node_name": declaration.node.name,
                                 "approved": True,
                                 "reachable": True
@@ -331,7 +401,16 @@ class AdmissionService:
                                 if reachability == "fail"
                                 else None,
                                 "executable": bool(
-                                    binding and not rating.blockers and reachability == "pass"
+                                    binding
+                                    and node_ready
+                                    and not operational_blockers
+                                    and not rating.blockers
+                                    and reachability == "pass"
+                                    and (
+                                        not self.policy.require_execution_verified
+                                        or rating.observed_checks.get("execution_verified")
+                                        == "pass"
+                                    )
                                 ),
                                 "tool": binding.tool if binding else None,
                                 "input_schema": binding.input_schema if binding else None,
@@ -370,10 +449,11 @@ class AdmissionService:
         context: AccessContext,
         *,
         now: datetime | None = None,
+        component_contexts: dict[str, AccessContext] | None = None,
     ) -> AdmissionDecision:
         """Same gate for official and third-party assets. Never dispatches a task."""
         now = now or utcnow()
-        reasons = []
+        reasons = self.operations.blockers(node_id, resource_id) if self.operations else []
         with self._db() as db:
             db.execute("BEGIN")
             _, announcement = self._load(db, node_id)
@@ -399,12 +479,64 @@ class AdmissionService:
                         "Required component unavailable or not approved: " + component["id"]
                     )
             checks = observed(self._evidence(db, node_id), announcement.digest, self.policy, now)
+            if self.policy.version == "readiness-v2":
+                reasons.extend(
+                    rate_node(
+                        announcement, self._evidence(db, node_id), policy=self.policy, now=now
+                    ).blockers
+                )
             if self.policy.require_reachable and checks.get("endpoint_reachable") != "pass":
                 reasons.append("Node reachability is unknown, failed or expired")
             quality = rate_resource(
                 resource, self._evidence(db, node_id), policy=self.policy, now=now
             )
             reasons.extend(quality.blockers)
+            if (
+                self.policy.require_execution_verified
+                and resource.binding
+                and (quality.observed_checks.get("execution_verified") != "pass")
+            ):
+                reasons.append("Resource execution validation is missing, failed or expired")
+            if self.policy.version == "readiness-v2":
+                visited = set()
+                by_id = {r.resource_id: r for r in announcement.resources}
+
+                def dependency_check(current, stack):
+                    for component in (current.card.get("composition") or {}).get("components", []):
+                        if not component.get("required", True):
+                            continue
+                        identity = component["id"]
+                        if identity in stack:
+                            reasons.append("Dependency cycle: " + identity)
+                            continue
+                        child = by_id.get(identity)
+                        if child is None:
+                            reasons.append("Unresolved dependency: " + identity)
+                            continue
+                        if identity in visited:
+                            continue
+                        visited.add(identity)
+                        ctx = (component_contexts or {}).get(identity)
+                        if ctx is None or not all(v is True for v in ctx.model_dump().values()):
+                            reasons.append("Dependency task authorization missing: " + identity)
+                        if (
+                            self._status(db, node_id, "resource:" + identity, announcement.digest)
+                            != "approved"
+                        ):
+                            reasons.append("Dependency not approved: " + identity)
+                        child_rating = rate_resource(
+                            child, self._evidence(db, node_id), policy=self.policy, now=now
+                        )
+                        reasons.extend(identity + ": " + b for b in child_rating.blockers)
+                        if (
+                            self.policy.require_execution_verified
+                            and child.binding
+                            and child_rating.observed_checks.get("execution_verified") != "pass"
+                        ):
+                            reasons.append("Dependency execution not verified: " + identity)
+                        dependency_check(child, stack | {identity})
+
+                dependency_check(resource, {resource_id})
         role = readiness(resource)
         if role not in {"input", "tool"}:
             reasons.append("Resource has no compatible input/tool access contract")

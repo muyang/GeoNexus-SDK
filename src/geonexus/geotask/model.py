@@ -181,7 +181,7 @@ class ResourceRequirement:
         runtime = runtime or {}
         cpu_raw = runtime.get("cpu")
         try:
-            cpu = float(cpu_raw) if cpu_raw not in (None, "") else 0.0
+            cpu = float(cpu_raw) if cpu_raw is not None and cpu_raw != "" else 0.0
         except (TypeError, ValueError):
             cpu = 0.0
         memory_gib = parse_memory(runtime.get("memory"))

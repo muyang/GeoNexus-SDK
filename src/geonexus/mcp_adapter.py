@@ -10,12 +10,16 @@ Transport for the MVP: **stdio** (``geonexus mcp run``).
 
 from __future__ import annotations
 
-import json
 import importlib
 import inspect
+import json
 import logging
 import os
-from typing import Any
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Any, cast
+
+if TYPE_CHECKING:
+    from mcp.server.mcpserver import Context as MCPContext
 
 from . import __version__
 from .geomcp.models import (
@@ -39,14 +43,19 @@ def create_mcp_server(server: GeoMCPServer, *, http_guarded: bool = False) -> An
     GeoMCP server's methods as MCP tools."""
     try:
         try:
-            MCPServer=importlib.import_module("mcp.server.mcpserver").MCPServer
+            MCPServer = importlib.import_module("mcp.server.mcpserver").MCPServer
         except ImportError:
-            MCPServer=importlib.import_module("mcp.server.fastmcp").FastMCP
+            MCPServer = importlib.import_module("mcp.server.fastmcp").FastMCP
     except ImportError as exc:  # pragma: no cover - env dependent
         raise ImportError(
             "The MCP bridge requires the official MCP SDK. Install it with "
             "`pip install -e '.[mcp]'` or `pip install 'mcp>=1.2'`."
         ) from exc
+
+    try:
+        globals()["MCPContext"] = importlib.import_module("mcp.server.mcpserver").Context
+    except ImportError:
+        globals()["MCPContext"] = importlib.import_module("mcp.server.fastmcp").Context
 
     options = dict(
         name="geonexus",
@@ -60,14 +69,27 @@ def create_mcp_server(server: GeoMCPServer, *, http_guarded: bool = False) -> An
         ),
     )
 
-    supported=inspect.signature(MCPServer).parameters
-    mcp=MCPServer(**{k:v for k,v in options.items() if k in supported})
+    supported = inspect.signature(MCPServer).parameters
+    mcp = MCPServer(**{k: v for k, v in options.items() if k in supported})
 
-    def require_execution_key() -> None:
-        if server.api_keys and not http_guarded and os.environ.get("GEONEXUS_NODE_API_KEY") not in server.api_keys:
-            raise PermissionError(
-                    "A valid GEONEXUS_NODE_API_KEY is required for stdio execution."
-                )
+    @contextmanager
+    def execution_identity(ctx):
+        from .operations.identity import invocation, resolve_key
+
+        if not server.api_keys and server.governance is None:
+            yield
+            return
+        headers = None
+        if ctx is not None:
+            request = ctx.request_context.request
+            headers = getattr(request, "headers", None)
+        key = headers.get("x-api-key") if headers is not None else None
+        if not http_guarded:
+            key = os.environ.get("GEONEXUS_NODE_API_KEY")
+        identity = resolve_key(key, server.api_key_principals, server.api_keys)
+        identity.require("geo:execute")
+        with invocation(identity):
+            yield
 
     @mcp.tool(description="List the GeoMCP protocol surface (methods, skills, tools, geocards).")
     async def geo_capabilities() -> dict[str, Any]:
@@ -102,21 +124,25 @@ def create_mcp_server(server: GeoMCPServer, *, http_guarded: bool = False) -> An
         contract_binding: str | None = None,
         pushdown_spec: dict[str, Any] | None = None,
         federated_sources: list[str] | None = None,
+        ctx: MCPContext = cast("MCPContext", None),
     ) -> dict[str, Any]:
-        require_execution_key()
-        return server.execute(
-            ExecuteParams(
-                skill=skill,
-                geocards=geocards or [],
-                spatial=SpatialContext(**spatial) if spatial else None,
-                temporal=TemporalContext(**temporal) if temporal else None,
-                params=params or {},
-                request_id=request_id,
-                contract_binding=contract_binding,
-                pushdown_spec=pushdown_spec,
-                federated_sources=federated_sources,
+        from starlette.concurrency import run_in_threadpool
+
+        with execution_identity(ctx):
+            return await run_in_threadpool(
+                server.execute,
+                ExecuteParams(
+                    skill=skill,
+                    geocards=geocards or [],
+                    spatial=SpatialContext(**spatial) if spatial else None,
+                    temporal=TemporalContext(**temporal) if temporal else None,
+                    params=params or {},
+                    request_id=request_id,
+                    contract_binding=contract_binding,
+                    pushdown_spec=pushdown_spec,
+                    federated_sources=federated_sources,
+                ),
             )
-        )
 
     @mcp.tool(description="Invoke a model GeoCard through its compute-gated model backend.")
     async def geo_invoke(
@@ -124,11 +150,22 @@ def create_mcp_server(server: GeoMCPServer, *, http_guarded: bool = False) -> An
         inputs: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
         timeout: float | None = None,
+        request_id: str | None = None,
+        ctx: MCPContext = cast("MCPContext", None),
     ) -> dict[str, Any]:
-        require_execution_key()
-        return server.invoke(
-            InvokeParams(model=model, inputs=inputs or {}, params=params or {}, timeout=timeout)
-        )
+        from starlette.concurrency import run_in_threadpool
+
+        with execution_identity(ctx):
+            return await run_in_threadpool(
+                server.invoke,
+                InvokeParams(
+                    model=model,
+                    inputs=inputs or {},
+                    params=params or {},
+                    timeout=timeout,
+                    request_id=request_id,
+                ),
+            )
 
     @mcp.tool(
         description=(

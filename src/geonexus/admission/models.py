@@ -170,6 +170,11 @@ class Evidence(Envelope):
         "data_access",
         "reproducibility",
         "scientific_validation",
+        "execution_verified",
+        "contract_verified",
+        "license_verified",
+        "release_verified",
+        "data_coverage",
     ]
     outcome: Literal["pass", "fail", "unknown"]
     issuer: str

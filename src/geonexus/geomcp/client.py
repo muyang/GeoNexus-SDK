@@ -56,10 +56,12 @@ class GeoMCPClient:
         timeout: float = 30.0,
         api_key: str | None = None,
         client: httpx.Client | None = None,
+        expected_manifest_digest: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.api_key = api_key
+        self.expected_manifest_digest = expected_manifest_digest
         self._client = client or httpx.Client(base_url=self.base_url, timeout=timeout)
 
     # ------------------------------------------------------------------ #
@@ -157,7 +159,9 @@ class GeoMCPClient:
     ) -> dict[str, Any]:
         request_id = request_id or make_request_id()
         payload = build_request(method, params, id=request_id)
-        headers = {"X-API-Key": self.api_key} if self.api_key else None
+        headers = {"X-API-Key": self.api_key} if self.api_key else {}
+        if self.expected_manifest_digest:
+            headers["X-GeoNexus-Manifest-Digest"] = self.expected_manifest_digest
         try:
             response = self._client.post("/geomcp", json=payload, headers=headers)
         except httpx.TimeoutException as exc:

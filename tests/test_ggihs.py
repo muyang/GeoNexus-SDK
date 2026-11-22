@@ -13,6 +13,16 @@ from geonexus.ggihs import GGIHSService
 from geonexus.registry import RegistryServer
 
 
+def _eventually_summary(service, key, expected, timeout=5):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        summary = service.summary()
+        if summary[key] == expected:
+            return summary
+        time.sleep(0.05)
+    raise AssertionError(f"Background observation did not converge: {summary}")
+
+
 def _card(card_id: str):
     return (
         GeoCardBuilder(
@@ -73,7 +83,7 @@ def test_ggihs_aggregates_two_registries() -> None:
     b_node_url, b_node_handle = _advertise(node_b, b_url)
     try:
         service = GGIHSService([a_url, b_url])
-        summary = service.summary()
+        summary = _eventually_summary(service, "nodes_healthy", 2)
         assert summary["nodes"] == 2
         assert summary["nodes_healthy"] == 2
         assert summary["cards"] == 2
@@ -104,11 +114,11 @@ def test_ggihs_health_flip() -> None:
     node_url, node_handle = _advertise(node, reg_url)
     try:
         service = GGIHSService([reg_url])
-        assert service.summary()["nodes_healthy"] == 1
+        assert _eventually_summary(service, "nodes_healthy", 1)["nodes_healthy"] == 1
 
         node_handle.stop()
         time.sleep(1.5)
-        summary = service.summary()
+        summary = _eventually_summary(service, "nodes_unhealthy", 1)
         assert summary["nodes_unhealthy"] == 1
         assert summary["nodes_healthy"] == 0
 
@@ -131,7 +141,7 @@ def test_ggihs_live_probe() -> None:
     node_url, node_handle = _advertise(node, reg_url)
     try:
         service = GGIHSService([reg_url], live_probe=True, probe_timeout=2.0)
-        assert service.summary()["nodes_healthy"] == 1
+        assert _eventually_summary(service, "nodes_healthy", 1)["nodes_healthy"] == 1
         node_handle.stop()
         time.sleep(0.6)
         assert service.summary()["nodes_unhealthy"] == 1

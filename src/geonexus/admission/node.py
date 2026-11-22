@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any, cast
 
 from .models import (
     NodeAnnouncement,
@@ -53,7 +54,7 @@ def from_node(
             ResourceDeclaration(
                 card=cards[k].to_dict(),
                 version=version,
-                visibility=visibility,
+                visibility=cast(Any, visibility),
                 publication=publication or Publication(),
                 binding=bindings.get(k),
             )

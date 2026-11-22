@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import builtins
 import json
 import os
 import threading
@@ -49,7 +50,7 @@ def version_key(version: str | None) -> tuple[int, ...]:
     if not version:
         return (0,)
     core = version.split("+", 1)[0].split("-", 1)[0]
-    parts: list[int] = []
+    parts: builtins.list[int] = []
     for chunk in core.split("."):
         parts.append(int(chunk) if chunk.isdigit() else -1)
     while len(parts) < 3:
@@ -80,7 +81,7 @@ class RecipeEntry:
         status: str = STATUS_APPROVED,
         submitted_by: str | None = None,
         review_note: str | None = None,
-        review_history: list[dict[str, Any]] | None = None,
+        review_history: builtins.list[dict[str, Any]] | None = None,
         created_at: str | None = None,
     ) -> None:
         self.recipe = recipe
@@ -266,10 +267,14 @@ class RecipeRegistry:
             self._save()
             return entry
 
-    def approve(self, recipe_id: str, *, by: str | None = None, note: str | None = None) -> RecipeEntry:
+    def approve(
+        self, recipe_id: str, *, by: str | None = None, note: str | None = None
+    ) -> RecipeEntry:
         return self._review(recipe_id, STATUS_APPROVED, by=by, note=note)
 
-    def reject(self, recipe_id: str, *, by: str | None = None, note: str | None = None) -> RecipeEntry:
+    def reject(
+        self, recipe_id: str, *, by: str | None = None, note: str | None = None
+    ) -> RecipeEntry:
         return self._review(recipe_id, STATUS_REJECTED, by=by, note=note)
 
     def _entry_for_review(self, address: str) -> RecipeEntry:
@@ -311,9 +316,7 @@ class RecipeRegistry:
             entry = self._entry_for_review(recipe_id)
             entry.status = status
             entry.review_note = note
-            entry.review_history.append(
-                {"action": status, "by": by, "at": _now(), "note": note}
-            )
+            entry.review_history.append({"action": status, "by": by, "at": _now(), "note": note})
             self._save()
             return entry
 
@@ -355,7 +358,8 @@ class RecipeRegistry:
         candidates = [
             e
             for e in self._entries.values()
-            if e.recipe.namespace == namespace and e.recipe.slug == name
+            if e.recipe.namespace == namespace
+            and e.recipe.slug == name
             and (not approved_only or e.status == STATUS_APPROVED)
         ]
         if not candidates:
@@ -373,14 +377,14 @@ class RecipeRegistry:
         output_role: str | None = None,
         approved_only: bool = False,
         limit: int | None = None,
-    ) -> list[RecipeEntry]:
+    ) -> builtins.list[RecipeEntry]:
         """按文本 + 结构检索。
 
         ``param`` 是这里的重点：调用方常问的是"**哪个配方能接受我要改的那个参数**"，
         而不是"名字里有没有这两个字"。
         """
         needle = (query or "").strip().lower()
-        out: list[RecipeEntry] = []
+        out: builtins.list[RecipeEntry] = []
         for entry in self._entries.values():
             if namespace and entry.recipe.namespace != namespace:
                 continue
@@ -411,10 +415,10 @@ class RecipeRegistry:
         out.sort(key=lambda e: (e.recipe.slug, version_key(e.recipe.version)))
         return out[:limit] if limit else out
 
-    def list(self, *, status: str | None = None) -> list[RecipeEntry]:
+    def list(self, *, status: str | None = None) -> builtins.list[RecipeEntry]:
         return self.search(status=status)
 
-    def versions(self, namespace: str, name: str) -> list[RecipeEntry]:
+    def versions(self, namespace: str, name: str) -> builtins.list[RecipeEntry]:
         """同一个配方的所有版本，从旧到新 —— 版本列表页要用。"""
         found = [
             e
@@ -480,22 +484,24 @@ class RecipeRegistry:
         known = {p.name for p in source.params}
         unknown = sorted((set(overrides) | set(pins)) - known)
         if unknown:
-            raise RecipeError(
-                f"cannot fork {source.id}: unknown parameter(s) {', '.join(unknown)}"
-            )
+            raise RecipeError(f"cannot fork {source.id}: unknown parameter(s) {', '.join(unknown)}")
 
         for spec in data.get("params", []):
             # 注入的默认值必须过一遍类型契约：``--set year=2021`` 从命令行来的是
             # 字符串，直接写进配方会让"整数参数"的默认值变成 "2021"。
             if spec["name"] in overrides:
                 spec["default"] = coerce_param_value(
-                    spec["name"], spec.get("type", "string"), overrides[spec["name"]],
+                    spec["name"],
+                    spec.get("type", "string"),
+                    overrides[spec["name"]],
                     list(spec.get("enum") or []),
                 )
             if spec["name"] in pins:
                 spec["scope"] = "fixed"
                 spec["default"] = coerce_param_value(
-                    spec["name"], spec.get("type", "string"), pins[spec["name"]],
+                    spec["name"],
+                    spec.get("type", "string"),
+                    pins[spec["name"]],
                     list(spec.get("enum") or []),
                 )
 
