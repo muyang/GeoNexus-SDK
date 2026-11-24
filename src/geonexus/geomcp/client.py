@@ -9,14 +9,25 @@ It handles request ids, error responses, timeouts and response validation.
 from __future__ import annotations
 
 import logging
-from typing import Any
-
-import httpx
+from typing import TYPE_CHECKING, Any
 
 from .models import SpatialContext, TemporalContext
 from .protocol import build_request, make_request_id
 
+if TYPE_CHECKING:
+    import httpx
+
 logger = logging.getLogger(__name__)
+
+
+def _httpx() -> Any:
+    """Import httpx on first use: the HTTP client is a transport binding,
+    not part of the dependency-light GeoMCP core (see docs/LAYERING.md)."""
+    try:
+        import httpx
+    except ImportError as exc:  # pragma: no cover - depends on installed extras
+        raise ImportError("GeoMCPClient needs httpx: pip install 'geonexus-sdk[http]'") from exc
+    return httpx
 
 
 class GeoMCPClientError(Exception):
@@ -62,7 +73,7 @@ class GeoMCPClient:
         self.timeout = timeout
         self.api_key = api_key
         self.expected_manifest_digest = expected_manifest_digest
-        self._client = client or httpx.Client(base_url=self.base_url, timeout=timeout)
+        self._client = client or _httpx().Client(base_url=self.base_url, timeout=timeout)
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -144,6 +155,14 @@ class GeoMCPClient:
         """Fetch the server's capability surface (``geo.capabilities``)."""
         return self._call("geo.capabilities", {})
 
+    def conforms_to(self, requirement: str) -> bool:
+        """Whether the node satisfies a conformance requirement such as
+        ``"recipe/1.0"`` (fetches ``geo.capabilities``; legacy nodes are judged
+        from their pre-manifest keys). See :func:`geonexus.geomcp.conforms_to`."""
+        from .conformance import conforms_to
+
+        return conforms_to(self.capabilities(), requirement)
+
     def health(self) -> dict[str, Any]:
         """Call the GeoMCP health method (``geo.health``)."""
         return self._call("geo.health", {})
@@ -162,6 +181,7 @@ class GeoMCPClient:
         headers = {"X-API-Key": self.api_key} if self.api_key else {}
         if self.expected_manifest_digest:
             headers["X-GeoNexus-Manifest-Digest"] = self.expected_manifest_digest
+        httpx = _httpx()
         try:
             response = self._client.post("/geomcp", json=payload, headers=headers)
         except httpx.TimeoutException as exc:

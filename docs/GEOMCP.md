@@ -74,6 +74,16 @@ The 1.x method set and error codes are frozen; V2 extends them **additively**:
   unreachable registry, unknown card, unapproved entry, schema-invalid card —
   MUST return **2009** (`FEDERATION_UNRESOLVED`); silent ignoring is forbidden.
 
+## 1b. Capability manifest (1.2, additive)
+
+`geo.capabilities` also returns `manifest_version`, `conformance`,
+`conformance_classes` and `security`. These declare which conformance classes
+(Core, Profiles, Extensions) the node can serve, using only flags derived from
+its configuration. Clients negotiate with `geonexus.geomcp.conforms_to`. The
+format and rules are in [LAYERING.md §7](LAYERING.md#7-capability-manifest-12).
+The legacy `v2`, `model_invocation`, `recipe_planning` and `operations` keys
+are unchanged.
+
 ## 2. JSON-RPC envelope
 
 Requests:

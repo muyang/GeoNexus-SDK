@@ -6,6 +6,30 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `docs/LAYERING.md`: three-tier SDK layering (Core / Profiles / Extensions) with
+  normative core constraints, module assignment, measured gaps and a 1.x migration plan.
+- `tests/test_layering.py`: enforces the core dependency floor and freezes existing
+  core→profile/extension imports as shrink-only debt.
+- Capability manifest in `geo.capabilities` (additive): `manifest_version`,
+  `conformance`, `conformance_classes` and `security.write_auth`. Unlike the
+  legacy `v2` block, every flag reflects the node's actual configuration.
+- `geonexus.geomcp.conformance`: `CONFORMANCE_CLASSES`, `ConformanceClass`,
+  `build_manifest`, `conforms_to` (version-aware, and reads legacy nodes),
+  `error_code_owner`. Also `GeoMCPClient.conforms_to`.
+- Every GeoNexus error code and GeoMCP method now has exactly one owning
+  conformance class; new codes are allocated in blocks of 100 from 2100.
+- `docs/API_STABILITY.md`: tier · stability column (stable / provisional /
+  experimental). Names listed before 1.2 keep their 1.x deprecation guarantee.
+
+### Fixed
+
+- The core install (`pip install geonexus-sdk`) can import `geonexus.geomcp` and
+  `geonexus.geonode` again. The FastAPI transport moved to `geonexus.geomcp.http`
+  (`GeoMCPServer.create_app` still works and delegates there), and `GeoMCPClient`
+  imports httpx on first use.
+
 ## [1.1.4] - 2026-11-22
 
 ### Added

@@ -1,6 +1,15 @@
 """GeoMCP — the GeoNexus geospatial interaction protocol (JSON-RPC 2.0)."""
 
 from .client import GeoMCPClient, GeoMCPClientError
+from .conformance import (
+    CONFORMANCE_CLASSES,
+    MANIFEST_VERSION,
+    TIERS,
+    ConformanceClass,
+    build_manifest,
+    conforms_to,
+    error_code_owner,
+)
 from .models import (
     DescribeParams,
     ExecuteParams,
@@ -36,6 +45,13 @@ from .protocol import (
 from .server import PROTOCOL_VERSION, GeoMCPServer
 
 __all__ = [
+    "CONFORMANCE_CLASSES",
+    "MANIFEST_VERSION",
+    "TIERS",
+    "ConformanceClass",
+    "build_manifest",
+    "conforms_to",
+    "error_code_owner",
     "GeoMCPClient",
     "GeoMCPClientError",
     "GeoMCPServer",
