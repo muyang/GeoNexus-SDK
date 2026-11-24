@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from typing import Any, Protocol, cast
 
+from ..geocard.disclosure import disclose
 from ..geocard.model import GeoCard
 from ..geocard.validator import ContractValidator
 from .conformance import CONFORMANCE_CLASSES, build_manifest
@@ -456,7 +457,13 @@ class GeoMCPServer:
         return self.health()
 
     def _handle_describe(self, params: dict[str, Any]) -> dict[str, Any]:
-        return self.describe(DescribeParams(**params))
+        try:
+            describe_params = DescribeParams(**params)
+        except Exception as exc:
+            raise GeoMCPProtocolError(
+                INVALID_PARAMS, f"Invalid geo.describe params: {exc}"
+            ) from exc
+        return self.describe(describe_params)
 
     def _handle_execute(self, params: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -582,7 +589,8 @@ class GeoMCPServer:
                     {"missing": missing},
                 )
         out: dict[str, Any] = {
-            "geocards": [c.to_dict() for c in cards],
+            # Disclosure tiers (docs/GEOCARD_ISO19115.md): SYS fields never leave the node.
+            "geocards": [disclose(c, params.disclosure or "L3") for c in cards],
             "skills": [s.describe() for s in skills],
             "recipes": [],
         }

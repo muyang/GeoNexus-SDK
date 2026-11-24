@@ -12,13 +12,20 @@ implementation must pass the same vectors.
 
 ## Versioning & extension policy
 
-- `geocard_version` accepts **`0.1`** (legacy) and **`1.0`** (current); the
-  SDK emits `1.0`. Cards written as `0.1` remain valid — a 1.0 implementation
-  MUST accept them.
+- `geocard_version` accepts **`0.1`** (legacy), **`1.0`** and **`1.1`**. 1.1
+  adds the ISO 19115-1-aligned modules from GeoCard_Explained (`metadata`,
+  `citation`, `topic_categories`, `i18n`, `size`, `fields`, `execution`,
+  `constraints`, `maintenance`, `distribution`, `extensions`). All of them are
+  optional in the schema; the publication profile decides what is mandatory.
+  Design, disclosure tiers, ISO crosswalk and tools:
+  [GEOCARD_ISO19115.md](GEOCARD_ISO19115.md). Cards written as `0.1` or `1.0`
+  remain valid. Older readers that check the version enum will reject `1.1`
+  cards, so publish 1.1 only to 1.2+ registries.
 - The top level allows `additionalProperties` **for extension only**: an
-  unknown top-level key is permitted and MUST be an object or array
-  (namespace your extensions, e.g. `geonexus:*`). Known sections are
-  validated strictly (`additionalProperties: false`).
+  unknown top-level key is permitted and MUST be an object or array. Since 1.1,
+  put extension blocks under `extensions` with an `x-<name>` or reverse-DNS key.
+  The top-level `x-geonexus` block is the legacy form of the same thing. Known
+  sections are validated strictly (`additionalProperties: false`).
 - Spec changes: additive (new optional sections/fields) are allowed within
   1.x; removing or changing semantics requires a MAJOR version.
 - Deprecation policy: see `docs/API_STABILITY.md`.

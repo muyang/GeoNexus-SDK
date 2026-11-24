@@ -48,6 +48,82 @@ class GeoCardValidationError(GeoCardError):
 # --------------------------------------------------------------------------- #
 # Sections
 # --------------------------------------------------------------------------- #
+class Semantics(BaseModel):
+    """Variable Semantics: what a band, field, input or output means."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concept: str | None = Field(default=None, description="URI of the observed property.")
+    standard_name: str | None = Field(default=None, description="e.g. a CF standard name.")
+    unit: str | None = Field(default=None, description="UCUM unit, e.g. 'm', 'K'.")
+    crs: str | None = None
+
+
+class Party(BaseModel):
+    """CI_Responsibility: a party and its CI_RoleCode role."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: str | None = Field(default=None, description="CI_RoleCode, e.g. 'pointOfContact'.")
+    name: str | None = None
+    organisation: str | None = None
+    email: str | None = None
+    url: str | None = None
+    phone: str | None = None
+    address: str | None = None
+
+
+class Locale(BaseModel):
+    """PT_Locale: Language Code, Country Code, Character Set Encoding."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    language: str = Field(description="ISO 639-2/T (e.g. 'eng', 'zho') or ISO 639-1 code.")
+    country: str | None = Field(default=None, description="ISO 3166-1 code, e.g. 'CN'.")
+    encoding: str | None = Field(default=None, description="MD_CharacterSetCode, e.g. 'utf8'.")
+
+
+class OnlineResource(BaseModel):
+    """CI_OnlineResource."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str
+    protocol: str | None = None
+    name: str | None = None
+    description: str | None = None
+    function: str | None = Field(default=None, description="CI_OnLineFunctionCode.")
+
+
+class Identifier(BaseModel):
+    """MD_Identifier (Citation ID), e.g. a DOI."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    codespace: str | None = None
+
+
+class CitationDate(BaseModel):
+    """CI_Date."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: str = Field(description="CI_DateTypeCode, e.g. 'creation', 'revision'.")
+    date: str
+
+
+class VerticalExtent(BaseModel):
+    """EX_VerticalExtent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    min: float | None = None
+    max: float | None = None
+    unit: str | None = None
+    crs: str | None = None
+
+
 class SpatialSection(BaseModel):
     """Spatial extent and geometry characteristics."""
 
@@ -60,6 +136,7 @@ class SpatialSection(BaseModel):
     crs: str | None = Field(default=None, description="e.g. 'EPSG:4326'.")
     resolution: float | None = Field(default=None, ge=0, description="Best resolution in metres.")
     geometry: str | None = Field(default=None, description="Optional GeoJSON geometry string.")
+    vertical: VerticalExtent | None = None
 
 
 class TemporalSection(BaseModel):
@@ -81,6 +158,15 @@ class Band(BaseModel):
     dtype: str | None = Field(default=None, description="e.g. 'uint16'.")
     units: str | None = Field(default=None, description="e.g. 'dn', 'reflectance'.")
     description: str | None = None
+    min: float | None = None
+    max: float | None = None
+    nodata: float | None = None
+    scale: float | None = Field(default=None, description="MD_SampleDimension.scaleFactor.")
+    offset: float | None = None
+    wavelength: dict[str, Any] | None = Field(
+        default=None, description="MI_Band peak response: {center, width, unit}."
+    )
+    semantics: Semantics | None = None
 
 
 class IOField(BaseModel):
@@ -92,6 +178,8 @@ class IOField(BaseModel):
     type: str = Field(description="e.g. 'raster', 'vector', 'number', 'string'.")
     description: str | None = None
     required: bool = False
+    semantics: Semantics | None = None
+    format: str | None = Field(default=None, description="Media type, e.g. 'image/tiff'.")
 
     @field_serializer("required")
     def _serialize_required(self, value: bool) -> bool | None:
@@ -393,6 +481,147 @@ class RecipeRefSection(BaseModel):
 # --------------------------------------------------------------------------- #
 # GeoCard
 # --------------------------------------------------------------------------- #
+class MetadataSection(BaseModel):
+    """Resource Basis + Multilingual (ISO MD_Metadata). System-managed (SYS):
+    filled by the generation/revision tools, never shown to callers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Party | None = Field(default=None, description="Metadata Provider.")
+    created: str | None = Field(default=None, description="Metadata Timestamp (creation).")
+    revised: str | None = Field(default=None, description="Metadata Timestamp (last revision).")
+    revision: int | None = Field(default=None, ge=1, description="Monotonic card revision.")
+    digest: str | None = Field(default=None, description="sha256 of the disclosed card.")
+    previous_digest: str | None = None
+    standard: str | None = Field(default=None, description="'ISO 19115-1:2014 / GeoCard 1.1'.")
+    scope: str | None = Field(default=None, description="MD_ScopeCode hierarchy level.")
+    locale: Locale | None = Field(default=None, description="Default Language.")
+    other_locales: list[Locale] | None = None
+
+
+class CitationSection(BaseModel):
+    """Citation (CI_Citation): identifiers, edition, dates, parties, links."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    identifiers: list[Identifier] | None = Field(default=None, description="Citation IDs.")
+    edition: str | None = Field(default=None, description="Resource version / edition.")
+    dates: list[CitationDate] | None = None
+    responsible: list[Party] | None = Field(default=None, description="Responsible Party.")
+    online: list[OnlineResource] | None = Field(default=None, description="Online Resource.")
+    references: list[str] | None = Field(default=None, description="Bibliographic Reference.")
+
+
+class LocalizedText(BaseModel):
+    """Multilingual Display strings for one locale (PT_FreeText)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    description: str | None = None
+    tags: list[str] | None = None
+
+
+class SizeSection(BaseModel):
+    """Resource Size."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bytes: int | None = Field(default=None, ge=0)
+    features: int | None = Field(default=None, ge=0, description="Feature / row count.")
+    width: int | None = Field(default=None, ge=0)
+    height: int | None = Field(default=None, ge=0)
+    dimensions: dict[str, int] | None = None
+
+
+class FieldSpec(BaseModel):
+    """Field Information: one attribute of vector / tabular data."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    type: str | None = None
+    description: str | None = None
+    unit: str | None = None
+    nullable: bool | None = None
+    semantics: Semantics | None = None
+
+
+class ExecutionSection(BaseModel):
+    """Execution Mode of an operator."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: str | None = Field(default=None, description="sync | async | batch | stream.")
+    timeout_s: float | None = Field(default=None, ge=0)
+    idempotent: bool | None = None
+    deterministic: bool | None = None
+
+
+class QuotaSection(BaseModel):
+    """Quota & Limits declared by the resource owner."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requests_per_minute: int | None = Field(default=None, ge=1)
+    daily_requests: int | None = Field(default=None, ge=1)
+    max_payload_bytes: int | None = Field(default=None, ge=1)
+    max_concurrency: int | None = Field(default=None, ge=1)
+
+
+class ConstraintsSection(BaseModel):
+    """Restriction Info (MD_LegalConstraints / MD_SecurityConstraints)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    access: list[str] | None = Field(default=None, description="MD_RestrictionCode values.")
+    use: list[str] | None = Field(default=None, description="MD_RestrictionCode values.")
+    use_limitations: list[str] | None = None
+    quota: QuotaSection | None = None
+
+
+class MaintenanceSection(BaseModel):
+    """Maintenance Info (MD_MaintenanceInformation)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    frequency: str | None = Field(default=None, description="MD_MaintenanceFrequencyCode.")
+    scope: str | None = Field(default=None, description="MD_ScopeCode.")
+    next_update: str | None = None
+    notes: list[str] | None = None
+    contacts: list[Party] | None = None
+
+
+class FormatSpec(BaseModel):
+    """MD_Format."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    version: str | None = None
+    media_type: str | None = None
+
+
+class TransferOptions(BaseModel):
+    """MD_DigitalTransferOptions."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    online: list[OnlineResource] | None = None
+    size_bytes: int | None = Field(default=None, ge=0)
+    units: str | None = None
+
+
+class DistributionSection(BaseModel):
+    """Distribution Info (MD_Distribution)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    distributors: list[Party] | None = None
+    formats: list[FormatSpec] | None = None
+    transfer: list[TransferOptions] | None = None
+
+
 class GeoCard(BaseModel):
     """Machine-readable identity, capability and contract description
     for a geospatial asset."""
@@ -436,6 +665,19 @@ class GeoCard(BaseModel):
     composition: CompositionSection | None = None
     params: ParamsSection | None = None
     recipe_ref: RecipeRefSection | None = None
+    # GeoCard 1.1: ISO 19115-1-aligned modules (GeoCard_Explained). All optional;
+    # "mandatory" is a publication profile (geonexus.geocard.profile), not schema.
+    metadata: MetadataSection | None = None
+    citation: CitationSection | None = None
+    topic_categories: list[str] | None = None
+    i18n: dict[str, LocalizedText] | None = None
+    size: SizeSection | None = None
+    fields: list[FieldSpec] | None = None
+    execution: ExecutionSection | None = None
+    constraints: ConstraintsSection | None = None
+    maintenance: MaintenanceSection | None = None
+    distribution: DistributionSection | None = None
+    extensions: dict[str, dict[str, Any]] | None = None
 
     # --- serialisation ------------------------------------------------------ #
     def to_dict(self) -> dict[str, Any]:

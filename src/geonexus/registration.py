@@ -141,11 +141,21 @@ def validate_profile(
         report.profile_errors.append(
             "Specify the resource license or an explicit access-policy reference."
         )
-    if not (card.get("provenance") or {}).get("provider"):
-        report.profile_errors.append("provenance.provider is required.")
+    citation = card.get("citation") or {}
+    providers = [
+        p
+        for p in citation.get("responsible") or []
+        if isinstance(p, dict) and (p.get("organisation") or p.get("name"))
+    ]
+    if not (card.get("provenance") or {}).get("provider") and not providers:
+        report.profile_errors.append(
+            "provenance.provider (or a citation.responsible party) is required."
+        )
     extra = card.get("x-geonexus") or {}
-    if not extra.get("revision"):
-        report.profile_errors.append("x-geonexus.revision must identify the resource revision.")
+    if not extra.get("revision") and not citation.get("edition"):
+        report.profile_errors.append(
+            "x-geonexus.revision (or citation.edition) must identify the resource revision."
+        )
     kind = card.get("type")
     if kind in {"skill", "model"}:
         for key in ("input_schema", "output_schema"):

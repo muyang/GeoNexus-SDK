@@ -8,7 +8,7 @@ parameters.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -117,6 +117,13 @@ class DescribeParams(BaseModel):
     recipes: list[str] | None = Field(
         default=None,
         description="V1.1: recipe addresses to describe; None describes all registered recipes.",
+    )
+    disclosure: Literal["L1", "L2", "L3"] | None = Field(
+        default=None,
+        description=(
+            "1.2: GeoCard disclosure tier — L1 discover, L2 invoke, L3 everything "
+            "documented (default). System-managed (SYS) fields are never returned."
+        ),
     )
 
 

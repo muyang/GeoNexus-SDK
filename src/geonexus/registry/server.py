@@ -16,6 +16,7 @@ from .models import (
     REVIEW_STATUSES,
     STATUS_APPROVED,
     STATUS_PENDING,
+    STATUS_REJECTED,
     RegistryEntry,
     RegistrySearchResult,
     SkillDescriptor,
@@ -32,6 +33,37 @@ from .store import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _revision_record(
+    old: Any,
+    new: Any,
+    *,
+    by: str | None = None,
+    note: str | None = None,
+    revision: int = 1,
+) -> dict[str, Any]:
+    """The registry's record of a submitted revision. The card itself is not
+    rewritten: the registry keeps the owner's card verbatim and the history here."""
+    from ..geocard.revision import card_digest, diff_cards
+    from ..geocard.revision import classify as classify_changes
+
+    changes = diff_cards(old, new) if old is not None else []
+    kind = classify_changes(changes) if old is not None else "initial"
+    data = new.to_dict() if hasattr(new, "to_dict") else dict(new)
+    return {
+        "card_id": data.get("id"),
+        "revision": revision,
+        "kind": kind,
+        "digest": card_digest(data),
+        "previous_digest": card_digest(old) if old is not None else None,
+        "at": datetime.now(timezone.utc).isoformat(),
+        "by": by,
+        "note": note,
+        "edition": (data.get("citation") or {}).get("edition"),
+        "changes": [c.to_dict() for c in changes],
+    }
+
 
 SERVICE_VERSION = "1.0.0"
 
@@ -158,17 +190,168 @@ class RegistryServer:
         if not report.valid:
             raise HTTPException(status_code=422, detail={"schema_errors": report.errors})
         try:
+            parsed = GeoCard.model_validate(card)
             entry = RegistryEntry(
-                card=GeoCard.model_validate(card),
+                card=parsed,
                 node_url=node_url,
                 status=status or STATUS_APPROVED,
                 review_note=review_note,
                 submitted_by=submitted_by,
+                revisions=[_revision_record(None, parsed, by=submitted_by)],
             )
             self.store.register(entry)
         except RegistryEntryConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"status": "registered", "id": entry.card.id, "entry": entry.to_dict()}
+
+    # ------------------------------------------------------------------ #
+    # Revisions (1.2): automatic, classified, reviewable
+    # ------------------------------------------------------------------ #
+    def revise(
+        self,
+        card_id: str,
+        card: dict[str, Any],
+        node_url: str | None = None,
+        submitted_by: str | None = None,
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        """Submit a new revision of a registered card.
+
+        The change is classified against the last submitted revision
+        (:mod:`geonexus.geocard.revision`):
+
+        - ``none`` — nothing a caller can see changed: no new revision;
+        - ``editorial`` / ``compatible`` — applied; an approved card stays approved;
+        - ``breaking`` — held as ``pending_revision`` for review while the approved
+          card keeps being served (callers never see an unreviewed contract);
+        - on a registry with ``public_submissions`` every change is held for review.
+
+        A card that is pending or rejected is simply replaced (a resubmission).
+        """
+        from ..geocard.model import GeoCard
+        from ..geocard.revision import NONE, card_digest
+        from ..geocard.validator import validate_card_schema
+
+        entry = self.store.get(card_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail=f"Card not registered: {card_id}")
+        if card.get("id") != card_id:
+            raise HTTPException(status_code=422, detail="Card id does not match the URL")
+        if self.public_submissions and "trust" in card:
+            card = {**card, "trust": {"verified": False}}
+        report = validate_card_schema(card)
+        if not report.valid:
+            raise HTTPException(status_code=422, detail={"schema_errors": report.errors})
+        parsed = GeoCard.model_validate(card)
+        if entry.submitted_digest == card_digest(parsed) and (node_url or entry.node_url) == (
+            entry.node_url
+        ):
+            return {"status": "unchanged", "id": card_id, "kind": NONE, "entry": entry.to_dict()}
+        base = entry.card
+        if entry.pending_revision:
+            base = GeoCard.model_validate(entry.pending_revision["card"])
+        record = _revision_record(
+            base, parsed, by=submitted_by, note=note, revision=len(entry.revisions) + 1
+        )
+        if record["kind"] == NONE and (node_url or entry.node_url) == entry.node_url:
+            return {"status": "unchanged", "id": card_id, "kind": NONE, "entry": entry.to_dict()}
+        now = datetime.now(timezone.utc).isoformat()
+        held = entry.status == STATUS_APPROVED and (
+            record["kind"] == "breaking" or self.public_submissions
+        )
+        if held:
+            updated = entry.model_copy(
+                update={
+                    "pending_revision": {
+                        "card": parsed.to_dict(),
+                        "record": record,
+                        "node_url": node_url or entry.node_url,
+                    },
+                    "review_history": [
+                        *entry.review_history,
+                        {
+                            "action": "revision-submitted",
+                            "by": submitted_by or "unknown",
+                            "at": now,
+                            "note": f"{record['kind']} revision {record['revision']}",
+                        },
+                    ],
+                }
+            )
+            status = "pending-review"
+        else:
+            status_value = STATUS_PENDING if entry.status == STATUS_REJECTED else entry.status
+            updated = entry.model_copy(
+                update={
+                    "card": parsed,
+                    "node_url": node_url or entry.node_url,
+                    "status": status_value,
+                    "revisions": [*entry.revisions, record],
+                    "pending_revision": None,
+                    "review_history": [
+                        *entry.review_history,
+                        {
+                            "action": "revised",
+                            "by": submitted_by or "unknown",
+                            "at": now,
+                            "note": f"{record['kind']} revision {record['revision']}",
+                        },
+                    ],
+                }
+            )
+            status = "revised"
+        self.store.replace(updated)
+        return {
+            "status": status,
+            "id": card_id,
+            "kind": record["kind"],
+            "revision": record,
+            "entry": updated.to_dict(),
+        }
+
+    def review_revision(
+        self, card_id: str, approve: bool, note: str | None = None, by: str | None = None
+    ) -> dict[str, Any]:
+        """Approve (promote) or reject (drop) a held breaking revision."""
+        from ..geocard.model import GeoCard
+
+        entry = self.store.get(card_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail=f"Card not registered: {card_id}")
+        pending = entry.pending_revision
+        if not pending:
+            raise HTTPException(status_code=409, detail="No revision is pending review")
+        now = datetime.now(timezone.utc).isoformat()
+        action = "revision-approved" if approve else "revision-rejected"
+        history = [
+            *entry.review_history,
+            {"action": action, "by": by or "unknown", "at": now, "note": note or ""},
+        ]
+        if approve:
+            record = {**pending["record"], "reviewed_by": by, "review_note": note}
+            updated = entry.model_copy(
+                update={
+                    "card": GeoCard.model_validate(pending["card"]),
+                    "node_url": pending.get("node_url") or entry.node_url,
+                    "revisions": [*entry.revisions, record],
+                    "pending_revision": None,
+                    "review_history": history,
+                }
+            )
+        else:
+            updated = entry.model_copy(update={"pending_revision": None, "review_history": history})
+        self.store.replace(updated)
+        return {"status": action, "id": card_id, "entry": updated.to_dict()}
+
+    def revisions(self, card_id: str) -> dict[str, Any]:
+        entry = self.store.get(card_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail=f"Card not registered: {card_id}")
+        return {
+            "id": card_id,
+            "revisions": entry.revisions,
+            "pending_revision": entry.pending_revision,
+        }
 
     def unregister(self, card_id: str) -> dict[str, Any]:
         try:
@@ -591,6 +774,47 @@ class RegistryServer:
         @app.get("/cards/{card_id}")
         async def get_card(card_id: str) -> dict[str, Any]:
             return self.get(card_id)
+
+        @app.put("/cards/{card_id}")
+        async def revise_card(request: Request, card_id: str) -> dict[str, Any]:
+            subject = self._require_key(request, "registry:submit")
+            try:
+                body = await request.json()
+            except Exception:
+                raise HTTPException(status_code=400, detail="Body must be valid JSON") from None
+            if not isinstance(body, dict) or not isinstance(body.get("card"), dict):
+                raise HTTPException(status_code=422, detail="Body must be {card, node_url?, note?}")
+            return self.revise(
+                card_id,
+                body["card"],
+                node_url=body.get("node_url"),
+                submitted_by=body.get("submitted_by") or subject,
+                note=body.get("note"),
+            )
+
+        @app.get("/cards/{card_id}/revisions")
+        async def card_revisions(card_id: str) -> dict[str, Any]:
+            return self.revisions(card_id)
+
+        @app.post("/cards/{card_id}/revision/approve")
+        async def approve_revision(request: Request, card_id: str) -> dict[str, Any]:
+            subject = self._require_key(request, "registry:review")
+            body = (
+                await request.json()
+                if request.headers.get("content-type", "").startswith("application/json")
+                else {}
+            )
+            return self.review_revision(card_id, True, body.get("note"), body.get("by") or subject)
+
+        @app.post("/cards/{card_id}/revision/reject")
+        async def reject_revision(request: Request, card_id: str) -> dict[str, Any]:
+            subject = self._require_key(request, "registry:review")
+            body = (
+                await request.json()
+                if request.headers.get("content-type", "").startswith("application/json")
+                else {}
+            )
+            return self.review_revision(card_id, False, body.get("note"), body.get("by") or subject)
 
         @app.delete("/cards/{card_id}")
         async def delete_card(card_id: str, request: Request) -> dict[str, Any]:

@@ -78,7 +78,7 @@ mocks 与 SDK 的能力清单一致。契约与实现漂移会直接让 CI 变�
 ## 版本管理
 
 ```
-VERSION 文件内容：1.1.0
+VERSION 文件内容：1.2.0
 ```
 
 - 契约文件变更时（新增方法、修改响应结构、增加 mock），VERSION +1
@@ -88,7 +88,7 @@ VERSION 文件内容：1.1.0
 ```xml
 <!-- mgbackend/pom.xml -->
 <properties>
-    <geonexus-contracts.version>1.1.0</geonexus-contracts.version>
+    <geonexus-contracts.version>1.2.0</geonexus-contracts.version>
 </properties>
 ```
 
@@ -124,3 +124,4 @@ sequenceDiagram
 |----------|------|------|
 | 1.0.0 | 2026-09 | 初始版本：4 方法 + 5 错误码 + 7 技能 |
 | 1.1.0 | 2026-11 | 加法式：一致性类与能力清单（`conformance` / `conformance_classes` / `security`）；各类向量（core 19 个 + `classes/*.json` 29 个）；错误码 2005–2013 登记归属与分配规则；安全底线 C7（无写鉴权节点拒绝远端写，HTTP 401 / 2011）；2010/2011 的 HTTP 状态在所有层一致（429 / 401 / 403）；`mocks/errors/authorization-required.json` |
+| 1.2.0 | 2026-11 | 加法式：`geo.describe` 的 `disclosure`（L1/L2/L3）参数，SYS 字段永不返回；GeoCard 1.1 的 ISO 19115 对齐模块（见 SDK `docs/GEOCARD_ISO19115.md`） |

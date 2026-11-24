@@ -5,11 +5,12 @@ info:
     GeoMCP 是 GeoNexus 的地理空间交互协议，基于 JSON-RPC 2.0，传输无关。
     HTTP 传输绑定：POST /geomcp 分发所有 JSON-RPC 请求。
     协议版本：1.0.0（冻结方法集，新增通过 geo.capabilities → methods 协商）。
+    契约 1.2.0（加法式）：geo.describe 支持 disclosure 披露层级；GeoCard 1.1 模块与 ISO 19115 对齐。
     契约 1.1.0（加法式）：一致性类（core / recipe / model / pushdown / federation /
     operations / contract-binding）经 geo.capabilities 的 conformance 清单声明；
     每个类的一致性向量见 conformance/index.json。安全底线 C7：无写鉴权的节点
     只接受本机的写请求（geo.execute / geo.invoke / 扩展方法 / GET /artifact）。
-  version: 1.1.0
+  version: 1.2.0
   contact:
     name: GeoNexus Team
 
@@ -385,6 +386,10 @@ components:
           items:
             type: string
           description: 要查询的 Skill 名称列表，省略表示全部
+        disclosure:
+          type: string
+          enum: [L1, L2, L3]
+          description: "契约 1.2.0：GeoCard 披露层级——L1 发现、L2 调用、L3 全部已文档化内容（缺省）。系统管理（SYS）字段永不返回。"
 
     DescribeResult:
       type: object

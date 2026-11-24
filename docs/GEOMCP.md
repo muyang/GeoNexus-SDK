@@ -190,6 +190,12 @@ Params:
 Params schema: `{"geocards": {"type": ["array", "null"], "items": {"type": "string"}}, "skills": {"type": ["array", "null"], "items": {"type": "string"}}}`.
 Either key optional; omitted means "all". Result:
 `{"geocards": [...card dicts...], "skills": [...skill dicts...]}`.
+
+Since contract 1.2.0, `disclosure` (`"L1"` | `"L2"` | `"L3"`, default `"L3"`)
+selects the GeoCard disclosure tier: L1 is enough to discover, L2 to invoke, L3
+is everything documented. System-managed (SYS) fields such as
+`metadata.provider`, `maintenance` and `distribution` are never returned. An
+unknown level is `-32602`. See [GEOCARD_ISO19115.md](GEOCARD_ISO19115.md).
 Missing ids produce error 2002 (cards) or 2001 (skills).
 
 ### `geo.execute`

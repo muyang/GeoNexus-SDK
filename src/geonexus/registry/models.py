@@ -47,6 +47,25 @@ class RegistryEntry(BaseModel):
     submitted_by: str | None = Field(
         default=None, description="Username who submitted the card for review."
     )
+    revisions: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "1.2: revision records (geonexus.geocard.revision.RevisionRecord) — "
+            "revision, kind (initial/editorial/compatible/breaking), digest, changes."
+        ),
+    )
+    pending_revision: dict[str, Any] | None = Field(
+        default=None,
+        description=(
+            "1.2: a breaking revision awaiting review: {card, record, node_url}. The "
+            "approved card stays served until the revision is approved."
+        ),
+    )
+
+    @property
+    def submitted_digest(self) -> str | None:
+        """Digest of the last card the owner submitted (before review annotations)."""
+        return self.revisions[-1].get("digest") if self.revisions else None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -57,6 +76,8 @@ class RegistryEntry(BaseModel):
             "review_note": self.review_note,
             "review_history": self.review_history,
             "submitted_by": self.submitted_by,
+            **({"revisions": self.revisions} if self.revisions else {}),
+            **({"pending_revision": self.pending_revision} if self.pending_revision else {}),
         }
 
 

@@ -305,13 +305,19 @@ class GeoNode:
         endpoint = endpoint or f"http://{self.host}:{self.port}"
         with RegistryClient(registry_url, api_key=api_key) as registry:
             for card in self.geocard_registry.list_cards():
-                try:
-                    registry.register(card, node_url=endpoint)
-                except RegistryClientError as exc:
-                    if exc.code == 409:
-                        logger.info("Card '%s' already advertised at %s", card.id, registry_url)
-                        continue
-                    raise
+                # A card that is already registered is submitted as a revision
+                # (1.2): before this, a changed card was silently skipped and
+                # the registry kept serving the stale one.
+                outcome = registry.publish(card, node_url=endpoint)
+                status = outcome.get("status")
+                if status not in ("registered", "unchanged"):
+                    logger.info(
+                        "Card '%s' at %s: %s (%s revision)",
+                        card.id,
+                        registry_url,
+                        status,
+                        outcome.get("kind"),
+                    )
             for skill in self.skill_registry.list_skills():
                 capabilities = skill.geocard.capability_names() if skill.geocard is not None else []
                 try:

@@ -6,6 +6,52 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — GeoCard 1.1 (ISO 19115) and automatic card lifecycle
+
+- GeoCard 1.1: the GeoCard_Explained modules aligned with ISO 19115-1:2014.
+  - New optional modules: `metadata`, `citation`, `topic_categories`, `i18n`,
+    `size`, `fields`, `execution`, `constraints`, `maintenance`, `distribution`
+    and namespaced `extensions`.
+  - Extra band, I/O and vertical-extent attributes.
+  - ISO code lists are used for the new modules' enumerations.
+  - 1.0 cards stay valid and serialize unchanged.
+- Disclosure tiers (`geonexus.geocard.disclosure`): one table maps every card
+  path to L1/L2/L3/SYS. `geo.describe` gains `disclosure` (contract 1.2.0), and
+  SYS fields never leave the node. Deviations from GeoCard_Explained are
+  documented with their reasons.
+- Completeness profile (`geonexus.geocard.profile.assess`): reports
+  discoverable, invocable and publishable separately. Findings carry their
+  module, tier and `autofix`.
+- ISO 19115 crosswalk (`geonexus.geocard.iso19115`): export to ISO 19115-3 XML;
+  import from ISO 19115-3 and ISO 19139 (CSW catalogues). DTDs are refused and
+  input is size-limited.
+- Automatic generation (`geonexus.register.generate`, `geonexus card generate`):
+  - One pipeline for GeoTIFF, GeoJSON, CSV, URL, STAC, OpenAPI, MCP tool, OGC
+    process, ISO records and existing cards.
+  - Observed values only, with every auto-filled path reported; heuristic
+    values become suggestions.
+  - Field types are inferred, and degree resolutions are converted to metres.
+- Automatic revision (`geonexus.geocard.revision`, `geonexus card diff|revise`):
+  - A digest over the caller-visible card.
+  - A contract-aware diff classified as breaking, compatible, editorial or none.
+  - Card revision, resource edition and contract version (`interface.version`)
+    are kept apart.
+- Registry revisions:
+  - `PUT /cards/{id}`, `GET /cards/{id}/revisions` and
+    `POST /cards/{id}/revision/approve|reject`.
+  - Breaking revisions wait for review while the approved card stays served.
+  - `RegistryClient.publish/revise/revisions`.
+- `geonexus card generate|assess|disclose|diff|revise|export-iso|import-iso|publish`.
+
+### Fixed — card lifecycle
+
+- `GeoNode.advertise` skipped cards that were already registered, so a changed
+  card was never updated at the registry. It now submits a revision.
+- The public registration profile accepts GeoCard 1.1 equivalents
+  (`citation.edition`, `citation.responsible`) alongside the legacy keys
+  `x-geonexus.revision` and `provenance.provider`.
+- The docs checker no longer reads `x-geonexus.<key>` card keys as Python names.
+
 ### Security (behaviour change)
 
 - **Security floor C7 is enforced.** A node without write credentials:

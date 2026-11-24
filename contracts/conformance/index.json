@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "description": "GeoMCP conformance vectors per conformance class (docs/LAYERING.md). A node passes a class when it passes every vector of that class against the named fixtures. Core is mandatory; other classes are required only if the node claims them in geo.capabilities.conformance.",
   "classes": {
     "core": {

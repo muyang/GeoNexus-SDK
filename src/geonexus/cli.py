@@ -1865,6 +1865,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_stac_export.add_argument("--output", help="Output .json path")
     p_stac_export.add_argument("--collection", help="STAC collection id")
     p_stac_export.set_defaults(func=cmd_card_export_stac)
+    # GeoCard 1.1 lifecycle: generate / assess / disclose / diff / revise / ISO / publish
+    from .card_lifecycle import add_commands as _add_card_lifecycle
+
+    _add_card_lifecycle(card_sub)
 
     recipe = sub.add_parser("recipe", help="Recipe commands (V1.1): the executable side")
     recipe_sub = recipe.add_subparsers(dest="recipe_command", required=True)
