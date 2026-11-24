@@ -516,7 +516,9 @@ class RegistryServer:
                 while True:
                     if self.health_probe:
                         self.nodes()  # cache reads and bounded background submissions only
-                    await asyncio.sleep(max(1, self.health_cache_ttl))
+                    # Several passes per TTL so refresh-ahead probes are submitted
+                    # before observations expire (see ProbeManager.refresh_ahead).
+                    await asyncio.sleep(max(0.25, self.health_cache_ttl / 4))
 
             task = asyncio.create_task(refresh())
             try:

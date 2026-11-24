@@ -61,8 +61,29 @@ def protocol_probe(url, timeout=2, expected_tools=(), *, headers=None):
 
 
 class ProbeManager:
-    def __init__(self, *, workers=4, ttl=60, probe=None, clock=time.monotonic, audit_budget=60):
+    def __init__(
+        self,
+        *,
+        workers=4,
+        ttl=60,
+        probe=None,
+        clock=time.monotonic,
+        audit_budget=60,
+        refresh_ahead=0.75,
+    ):
+        """
+        Args:
+            ttl: How long a *successful* observation stays valid.
+            refresh_ahead: Fraction of ``ttl`` after which a healthy node is
+                re-probed. It must be < 1, so the next observation lands
+                before the current one expires; otherwise every node
+                periodically reads as ``unverified``, which callers treat
+                as "unknown, maybe fine".
+        """
+        if not 0 < refresh_ahead < 1:
+            raise ValueError("refresh_ahead must be in (0, 1)")
         self.ttl, self.clock = ttl, clock
+        self.refresh_ahead = refresh_ahead
         self.probe = probe or protocol_probe
         self.workers, self.audit_budget = workers, audit_budget
         self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="geonexus-probe")
@@ -121,19 +142,23 @@ class ProbeManager:
                 0 if status == "available" else (prior[1].consecutive_failures if prior else 0) + 1
             )
             delay = (
-                self.ttl
+                self.ttl * self.refresh_ahead
                 if not failures
                 else min(300, 15 * 2 ** min(failures - 1, 5)) * random.uniform(0.8, 1.2)
             )
+            # A failure stays authoritative until the backed-off re-probe is due:
+            # letting it lapse to "unverified" earlier would route traffic back to
+            # a node we know is down.
+            valid_for = self.ttl if not failures else max(self.ttl, delay)
             observation = NodeObservation(
                 status,
                 stamp.isoformat(),
-                (stamp + timedelta(seconds=self.ttl)).isoformat(),
+                (stamp + timedelta(seconds=valid_for)).isoformat(),
                 max(0, (now - began) * 1000),
                 failures,
                 layers=layers,
             )
-            self.entries[url] = (now + self.ttl, observation)
+            self.entries[url] = (now + valid_for, observation)
             self.next_at[url] = now + delay
             self.pending.discard(url)
 
