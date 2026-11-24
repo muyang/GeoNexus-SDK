@@ -6,6 +6,19 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Security (behaviour change)
+
+- **Security floor C7 is enforced.** A node without write credentials:
+  - refuses to bind a non-loopback host (`InsecureBindError`; the CLI exits with 2);
+  - answers writes (`geo.execute`, `geo.invoke`, extension methods) and
+    `/artifact` from non-loopback clients with `2011` / HTTP 401.
+
+  To restore the previous behaviour explicitly, use `--insecure` /
+  `allow_insecure=True`, which logs a warning and advertises
+  `remote_writes: open_insecure`. `geonexus node start` and `geonexus mcp serve`
+  gain `--api-key` (repeatable) and read `GEONEXUS_NODE_API_KEYS`.
+- With credentials configured, non-`geo.*` extension methods now require them too.
+
 ### Added
 
 - `docs/LAYERING.md`: three-tier SDK layering (Core / Profiles / Extensions) with
@@ -22,9 +35,39 @@ project uses Semantic Versioning.
   conformance class; new codes are allocated in blocks of 100 from 2100.
 - `docs/API_STABILITY.md`: tier · stability column (stable / provisional /
   experimental). Names listed before 1.2 keep their 1.x deprecation guarantee.
+- Extension point (`geonexus.geomcp.extensions`): `GeoMCPExtension` hooks (`methods`,
+  `wrap`, `route`, `resolve`, `admit`, capability fragments) and the
+  `geonexus.extensions` entry-point group. Recipe, model, pushdown, federation,
+  operations and contract binding are now built-in extensions in their own packages,
+  loaded lazily; one that cannot be imported is reported in `geo.health` and its
+  requests get the class's documented error. `GeoMCPServer.configure_extension`,
+  `add_extension`, `extension`, and `builtin_extensions=False` for a Core-only node.
+- Contract 1.1.0: per-class conformance vectors (`contracts/conformance/index.json`,
+  `classes/*.json`, 48 vectors in all, 19 of them core), OpenAPI with the manifest,
+  the error-code registry and `X-API-Key`, and an updated capabilities mock plus a
+  `2011` error mock. `tests/conformance/test_contract_vectors.py` runs every vector
+  over HTTP.
+- `GeoNode(api_keys=..., allow_insecure=..., extensions=...)`, `GeoNode.check_bind`,
+  and `extension_status`.
+
+### Deprecated
+
+- `GeoMCPServer` constructor arguments `registry_url`, `forward_timeout`,
+  `forward_api_key`, `pushdown_defaults`, `recipe_registry`, `model_backend`,
+  `gaag_registry` and `governance` now emit `DeprecationWarning`; use
+  `configure_extension`. The matching attributes keep working until 2.0.
 
 ### Fixed
 
+- A missing required skill input returns `2004 INVALID_ARGUMENT`, as contract
+  1.0.0 and `docs/GEOMCP.md` always specified (it returned `-32602`).
+- Quota (`2010`) and authorization (`2011`) errors returned by a governed call now
+  carry HTTP 429 / 401 / 403, like the same errors raised by the auth layer (they
+  returned 200).
+- Registry health probes no longer leave gaps: healthy nodes are re-probed before
+  their observation expires, and a failed observation stays valid until its
+  backed-off re-probe. Previously, a dead node read as "unknown" and kept
+  receiving federated traffic (`test_health_aware_fanout`).
 - The core install (`pip install geonexus-sdk`) can import `geonexus.geomcp` and
   `geonexus.geonode` again. The FastAPI transport moved to `geonexus.geomcp.http`
   (`GeoMCPServer.create_app` still works and delegates there), and `GeoMCPClient`

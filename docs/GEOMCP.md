@@ -32,8 +32,18 @@ Default address: `http://127.0.0.1:8787`.
 
 Transport binding: requests are HTTP `POST`s with `Content-Type:
 application/json`; responses are `application/json`. HTTP status is `200`
-for valid JSON-RPC (including error responses); malformed request bodies
-return `400` with a JSON-RPC parse-error response. The protocol layer
+for valid JSON-RPC (including most error responses); malformed request bodies
+return `400` with a JSON-RPC parse-error response. Since contract 1.1.0, auth
+and quota errors carry the same HTTP status wherever they arise: `2011` →
+`401` (`403` when only a scope is missing), `2010` → `429`. The body is always
+the full JSON-RPC envelope, so clients should read `error.code`.
+
+Security floor C7 ([LAYERING.md §9](LAYERING.md#9-security-floor-c7-12)): a
+node without write credentials answers writes and `/artifact` from
+non-loopback clients with `2011` / `401` (`reason: remote_write_requires_auth`),
+and refuses to bind a non-loopback host unless started with `--insecure`.
+Discovery stays open, and unknown methods get `-32601` before any auth decision.
+Extension methods outside `geo.*` count as writes. The protocol layer
 (`GeoMCPDispatcher`) is transport-independent — HTTP is one binding, and the
 MCP bridge is another.
 
@@ -130,6 +140,18 @@ Error codes:
 | 2002   | GeoCard not found                |
 | 2003   | Execution failed                 |
 | 2004   | Invalid argument (e.g. missing required skill input) |
+| 2005   | Recipe not found (recipe)        |
+| 2006   | Recipe param invalid (recipe)    |
+| 2010   | Quota exceeded (operations)      |
+| 2011   | Authorization required (operations; also C7) |
+| 2012   | Idempotency conflict (operations) |
+| 2013   | Invocation pending (operations)  |
+
+Each code has exactly one owning conformance class (`error_code_owner`). The
+`2000`–`2099` block is frozen, new class codes are allocated in blocks of 100
+from `2100`, and `2900`–`2999` is reserved for third-party extensions.
+Since 1.2, a missing required skill input returns `2004`, as contract 1.0.0
+always specified; earlier SDKs returned `-32602`.
 
 ## 3. Methods
 
