@@ -187,8 +187,12 @@ class GeoMCPDispatcher:
             self._handlers["geo.health"] = health_fn
 
     def register(self, method: str, handler: Handler) -> None:
-        """Register (or replace) a handler for a GeoMCP method."""
-        if method not in METHODS:
+        """Register (or replace) a handler for a GeoMCP method.
+
+        ``geo.*`` names are reserved for GeoNexus (:data:`METHODS`); any other
+        name belongs to a third-party extension (see ``docs/LAYERING.md``).
+        """
+        if method.startswith("geo.") and method not in METHODS:
             raise ValueError(f"Unknown GeoMCP method: {method}")
         self._handlers[method] = handler
 

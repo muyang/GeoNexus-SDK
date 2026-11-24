@@ -589,6 +589,41 @@ def cmd_register(args: argparse.Namespace) -> int:
     return 0 if (result.get("submitted") or args.to == "dry") else 1
 
 
+def _node_api_keys(args: argparse.Namespace) -> set[str]:
+    """Node write keys from ``--api-key`` (repeatable) and ``GEONEXUS_NODE_API_KEYS``."""
+    keys = {k for k in (getattr(args, "api_key", None) or []) if k}
+    env = os.environ.get("GEONEXUS_NODE_API_KEYS", "")
+    keys.update(k.strip() for k in env.split(",") if k.strip())
+    return keys
+
+
+def _add_node_auth_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--api-key",
+        action="append",
+        default=None,
+        metavar="KEY",
+        help="X-API-Key required for writes (repeatable; also GEONEXUS_NODE_API_KEYS=k1,k2)",
+    )
+    parser.add_argument(
+        "--insecure",
+        action="store_true",
+        help="Allow a non-loopback --host WITHOUT write authentication "
+        "(trusted network / authenticating proxy only)",
+    )
+
+
+def _refuse_insecure_bind(node: Any, host: str) -> int | None:
+    from .geomcp.security import InsecureBindError
+
+    try:
+        node.check_bind(host)
+    except InsecureBindError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    return None
+
+
 def cmd_node_start(args: argparse.Namespace) -> int:
     from .geonode import GeoNode
 
@@ -610,7 +645,12 @@ def cmd_node_start(args: argparse.Namespace) -> int:
         port=args.port,
         recipe_registry=recipe_registry,
         gaag_registry=gaag_registry,
+        api_keys=_node_api_keys(args),
+        allow_insecure=args.insecure,
     )
+    refused = _refuse_insecure_bind(node, args.host)
+    if refused is not None:
+        return refused
     if not args.bare:
         _register_demo_assets(node)
     for ogc_ref in args.ogc_process or []:
@@ -1330,7 +1370,10 @@ def cmd_mcp_serve(args: argparse.Namespace) -> int:
     from .geonode import GeoNode
     from .mcp_adapter import run_http
 
-    node = GeoNode(name=args.name)
+    node = GeoNode(name=args.name, api_keys=_node_api_keys(args), allow_insecure=args.insecure)
+    refused = _refuse_insecure_bind(node, args.host)
+    if refused is not None:
+        return refused
     if not args.bare:
         _register_demo_assets(node)
     print(f"Starting MCP Streamable HTTP bridge on {args.host}:{args.port}{args.path} ...")
@@ -1920,6 +1963,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_start = node_sub.add_parser("start", help="Start the Local GeoNode (blocking)")
     p_start.add_argument("--host", default="127.0.0.1")
     p_start.add_argument("--port", type=int, default=8787)
+    _add_node_auth_args(p_start)
     p_start.add_argument("--name", default="local-node")
     p_start.add_argument("--bare", action="store_true", help="Start without bundled demo assets")
     p_start.add_argument(
@@ -2363,6 +2407,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mcp_serve.add_argument("--path", default="/mcp")
     p_mcp_serve.add_argument("--name", default="local-node")
     p_mcp_serve.add_argument("--bare", action="store_true", help="No demo assets")
+    _add_node_auth_args(p_mcp_serve)
     p_mcp_serve.set_defaults(func=cmd_mcp_serve)
     p_mcp_import = mcp_sub.add_parser(
         "import",

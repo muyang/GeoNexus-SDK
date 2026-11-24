@@ -164,6 +164,77 @@
       "oge-operator:coverage-terraspect",
       "oge-operator:coverage-terrhillshade",
       "oge-operator:coverage-ndvi"
-    ]
+    ],
+    "manifest_version": "1.0",
+    "conformance": ["core/1.0"],
+    "conformance_classes": {
+      "core": {
+        "version": "1.0",
+        "tier": "core",
+        "stability": "stable",
+        "enabled": true,
+        "methods": ["geo.capabilities", "geo.describe", "geo.execute", "geo.health"],
+        "params": [],
+        "error_codes": [2000, 2001, 2002, 2003, 2004]
+      },
+      "recipe": {
+        "version": "1.0",
+        "tier": "profile",
+        "stability": "stable",
+        "enabled": false,
+        "methods": ["geo.plan"],
+        "params": [],
+        "error_codes": [2005, 2006]
+      },
+      "model": {
+        "version": "1.0",
+        "tier": "profile",
+        "stability": "provisional",
+        "enabled": false,
+        "methods": ["geo.invoke"],
+        "params": [],
+        "error_codes": []
+      },
+      "pushdown": {
+        "version": "1.0",
+        "tier": "profile",
+        "stability": "provisional",
+        "enabled": false,
+        "methods": [],
+        "params": ["pushdown_spec"],
+        "error_codes": [2008]
+      },
+      "federation": {
+        "version": "1.0",
+        "tier": "profile",
+        "stability": "provisional",
+        "enabled": false,
+        "methods": [],
+        "params": ["federated_sources"],
+        "error_codes": [2009]
+      },
+      "operations": {
+        "version": "1.0",
+        "tier": "profile",
+        "stability": "provisional",
+        "enabled": false,
+        "methods": [],
+        "params": [],
+        "error_codes": [2010, 2011, 2012, 2013]
+      },
+      "contract-binding": {
+        "version": "1.0",
+        "tier": "extension",
+        "stability": "experimental",
+        "enabled": false,
+        "methods": [],
+        "params": ["contract_binding"],
+        "error_codes": [2007]
+      }
+    },
+    "security": {
+      "write_auth": "none",
+      "remote_writes": "loopback_only"
+    }
   }
 }

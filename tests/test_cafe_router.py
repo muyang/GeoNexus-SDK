@@ -307,7 +307,8 @@ class TestSinglePushdownImplementation:
         白名单是**实测出来的精确集合**，不是凭印象列的：
 
         * ``cafe/remote.py`` —— 唯一的**下推客户端**（RemoteWorker）
-        * ``geomcp/`` —— 协议本身的实现（client/server）
+        * ``geomcp/`` —— 协议本身的实现（client）
+        * ``federation/extension.py`` —— pushdown 扩展的一跳委托
         * ``web/router.py``、``cli.py`` —— 面向人的入口，直接连单个节点
 
         注意 ``adapters/`` 不在名单里：``ogc_exec.py`` 桥的是 **OGC API - Processes**，
@@ -320,8 +321,9 @@ class TestSinglePushdownImplementation:
         allowed = {
             "cafe/remote.py",
             "geomcp/__init__.py",
-            "geomcp/server.py",
             "geomcp/client.py",
+            # 一跳委托（pushdown 扩展）：1.2 起从 geomcp/server.py 移出，核心不再持有客户端
+            "federation/extension.py",
             "web/router.py",
             "cli.py",
         }

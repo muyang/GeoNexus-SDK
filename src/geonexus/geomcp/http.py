@@ -15,7 +15,13 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .protocol import INVALID_PARAMS, WRITE_METHODS, GeoMCPProtocolError
+from .protocol import AUTHORIZATION_REQUIRED, INVALID_PARAMS, QUOTA_EXCEEDED, GeoMCPProtocolError
+from .security import (
+    client_host,
+    is_write_method,
+    remote_write_allowed,
+    write_auth_configured,
+)
 from .server import PROTOCOL_VERSION, _json_safe
 
 if TYPE_CHECKING:
@@ -62,7 +68,21 @@ def create_app(server: GeoMCPServer) -> FastAPI:
     def dispatch_authenticated(request, payload):
         if not isinstance(payload, dict):
             return server._dispatcher.dispatch(payload)
-        if payload.get("method") in WRITE_METHODS and (server.api_keys or server.governance):
+        method = payload.get("method")
+        # Unknown methods get METHOD_NOT_FOUND (C3) before any auth decision.
+        if not is_write_method(method) or method not in server._dispatcher.methods():
+            return server._dispatcher.dispatch(payload)
+        if not write_auth_configured(server):
+            # C7: with no credentials, writes are local-only unless explicitly overridden.
+            if not remote_write_allowed(server, client_host(request)):
+                raise GeoMCPProtocolError(
+                    AUTHORIZATION_REQUIRED,
+                    "This node has no write authentication; writes are accepted from "
+                    "the local machine only",
+                    {"reason": "remote_write_requires_auth"},
+                )
+            return server._dispatcher.dispatch(payload)
+        if server.api_keys or server.governance:
             try:
                 context = authenticated(request)
             except GeoMCPProtocolError:
@@ -170,11 +190,22 @@ def create_app(server: GeoMCPServer) -> FastAPI:
                 else 400,
             )
         status = 200
-        if response.get("error") and response["error"].get("code") in (
-            -32700,
-            -32600,
-        ):
-            status = 400
+        error = response.get("error")
+        if isinstance(error, dict):
+            code = error.get("code")
+            if code in (-32700, -32600):
+                status = 400
+            elif code in (AUTHORIZATION_REQUIRED, QUOTA_EXCEEDED):
+                # Same HTTP semantics whether the error was raised by the auth
+                # layer or returned by a governed call: 401/403 and 429.
+                data = error.get("data") or {}
+                status = (
+                    429
+                    if code == QUOTA_EXCEEDED
+                    else 403
+                    if isinstance(data, dict) and "scope" in data
+                    else 401
+                )
         return JSONResponse(_json_safe(response), status_code=status)
 
     @app.get("/artifact")
@@ -199,6 +230,14 @@ def create_app(server: GeoMCPServer) -> FastAPI:
         if server.api_keys and request.headers.get("X-API-Key") not in server.api_keys:
             return JSONResponse(
                 {"error": "artifact requires a valid X-API-Key header"}, status_code=401
+            )
+        if not write_auth_configured(server) and not remote_write_allowed(
+            server, client_host(request)
+        ):
+            # C7: file egress is as sensitive as execution.
+            return JSONResponse(
+                {"error": "artifact requires authentication for remote clients"},
+                status_code=401,
             )
         roots = list(server.artifact_roots)
         roots += [r for r in _os.environ.get("GEONODE_ARTIFACT_ROOTS", "").split(_os.pathsep) if r]

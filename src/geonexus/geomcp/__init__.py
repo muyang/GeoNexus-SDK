@@ -10,6 +10,15 @@ from .conformance import (
     conforms_to,
     error_code_owner,
 )
+from .extensions import (
+    BUILTIN_EXTENSIONS,
+    EXTENSION_ENTRY_POINT_GROUP,
+    ExecutionState,
+    ExtensionError,
+    GeoMCPExtension,
+    discover_extension_entry_points,
+    load_extensions,
+)
 from .models import (
     DescribeParams,
     ExecuteParams,
@@ -45,6 +54,13 @@ from .protocol import (
 from .server import PROTOCOL_VERSION, GeoMCPServer
 
 __all__ = [
+    "BUILTIN_EXTENSIONS",
+    "EXTENSION_ENTRY_POINT_GROUP",
+    "ExecutionState",
+    "ExtensionError",
+    "GeoMCPExtension",
+    "discover_extension_entry_points",
+    "load_extensions",
     "CONFORMANCE_CLASSES",
     "MANIFEST_VERSION",
     "TIERS",

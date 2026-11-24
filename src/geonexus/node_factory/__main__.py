@@ -127,6 +127,9 @@ def main(argv=None):
                 else:
                     import uvicorn
 
+                    from ..geomcp.security import require_secure_bind
+
+                    require_secure_bind(factory.node.server, args.host)  # C7
                     target = urlsplit(inventory.node.endpoint)
                     if args.protocol == "mcp":
                         app = factory.create_mcp_app()

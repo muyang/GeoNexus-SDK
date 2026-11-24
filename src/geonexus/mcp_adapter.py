@@ -30,6 +30,12 @@ from .geomcp.models import (
     SpatialContext,
     TemporalContext,
 )
+from .geomcp.security import (
+    client_host,
+    remote_write_allowed,
+    require_secure_bind,
+    write_auth_configured,
+)
 from .geomcp.server import GeoMCPServer
 
 logger = logging.getLogger(__name__)
@@ -205,7 +211,7 @@ def run_stdio(server: GeoMCPServer) -> None:
 def create_streamable_http_app(server: GeoMCPServer) -> Any:
     """Build the MCP Streamable HTTP app (for serving under uvicorn)."""
     mcp = create_mcp_server(server, http_guarded=True)
-    return _ExecutionAuthApp(mcp.streamable_http_app(), server.api_keys)
+    return _ExecutionAuthApp(mcp.streamable_http_app(), server.api_keys, server)
 
 
 def run_http(
@@ -214,7 +220,12 @@ def run_http(
     port: int = 9000,
     path: str = "/mcp",
 ) -> None:
-    """Run the MCP adapter over Streamable HTTP (blocking)."""
+    """Run the MCP adapter over Streamable HTTP (blocking).
+
+    Refuses a non-loopback ``host`` without write authentication unless the
+    server allows insecure writes explicitly (security floor C7).
+    """
+    require_secure_bind(server, host)
     import uvicorn
 
     logger.info(
@@ -226,7 +237,7 @@ def run_http(
     )
     mcp = create_mcp_server(server, http_guarded=True)
     app = _ExecutionAuthApp(
-        mcp.streamable_http_app(streamable_http_path=path, host=host), server.api_keys
+        mcp.streamable_http_app(streamable_http_path=path, host=host), server.api_keys, server
     )
     uvicorn.run(app, host=host, port=port)
 
@@ -238,11 +249,22 @@ class _ExecutionAuthApp:
     The wrapper consumes at most 4 MiB and replays the body exactly once.
     """
 
-    def __init__(self, app: Any, api_keys: set[str]) -> None:
-        self.app, self.api_keys = app, api_keys
+    def __init__(self, app: Any, api_keys: set[str], server: GeoMCPServer | None = None) -> None:
+        self.app, self.api_keys, self.server = app, api_keys, server
+
+    def _local_only(self, scope: Any) -> bool:
+        """C7: no credentials → writes only from the local machine (unless overridden)."""
+        if self.api_keys or self.server is None or write_auth_configured(self.server):
+            return False
+        return not remote_write_allowed(self.server, client_host(scope))
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope["type"] != "http" or scope["method"] != "POST" or not self.api_keys:
+        local_only = scope["type"] == "http" and self._local_only(scope)
+        if (
+            scope["type"] != "http"
+            or scope["method"] != "POST"
+            or not (self.api_keys or local_only)
+        ):
             await self.app(scope, receive, send)
             return
         chunks: list[bytes] = []
@@ -274,7 +296,12 @@ class _ExecutionAuthApp:
         )
         headers = dict(scope.get("headers", []))
         key = headers.get(b"x-api-key", b"").decode()
-        if writes and key not in self.api_keys:
+        if writes and local_only:
+            await self._reject(
+                send, 401, "This node has no write authentication; remote writes are refused"
+            )
+            return
+        if writes and self.api_keys and key not in self.api_keys:
             await self._reject(send, 401, "Missing or invalid node execution key")
             return
         sent = False

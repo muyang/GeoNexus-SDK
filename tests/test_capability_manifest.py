@@ -67,7 +67,7 @@ def test_unconfigured_node_claims_only_what_it_can_serve() -> None:
     for name in ("recipe", "model", "pushdown", "operations", "contract-binding"):
         assert classes[name]["enabled"] is False, name
         assert f"{name}/1.0" not in caps["conformance"]
-    assert caps["security"] == {"write_auth": "none"}
+    assert caps["security"] == {"write_auth": "none", "remote_writes": "loopback_only"}
     # every known class is listed, enabled or not, so clients see what exists
     assert set(classes) == set(CONFORMANCE_CLASSES)
 
@@ -82,7 +82,7 @@ def test_configuration_turns_classes_on() -> None:
     )
     for claim in ("pushdown/1.0", "recipe/1.0", "model/1.0", "contract-binding/1.0"):
         assert claim in caps["conformance"]
-    assert caps["security"] == {"write_auth": "required"}
+    assert caps["security"] == {"write_auth": "required", "remote_writes": "authenticated"}
     assert caps["conformance_classes"]["contract-binding"]["stability"] == "experimental"
 
 

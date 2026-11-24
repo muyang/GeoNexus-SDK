@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": "mock-err-2011",
+  "error": {
+    "code": 2011,
+    "message": "This node has no write authentication; writes are accepted from the local machine only",
+    "data": {"reason": "remote_write_requires_auth"}
+  }
+}

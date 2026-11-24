@@ -66,6 +66,10 @@ class ConformanceClass:
     error_codes: tuple[int, ...] = ()
     #: Request fields this class adds to existing methods (e.g. ``geo.execute``).
     params: tuple[str, ...] = ()
+    #: ``(error_code, reason)`` a node returns when a request uses this class
+    #: but no extension for it is installed (or it failed to load). ``None``
+    #: means "fall through to JSON-RPC METHOD_NOT_FOUND".
+    unavailable: tuple[int, str] | None = None
 
     @property
     def id(self) -> str:
@@ -113,6 +117,7 @@ CONFORMANCE_CLASSES: dict[str, ConformanceClass] = {
             "geo.plan: materialize a recipe plus parameters into a run plan.",
             methods=("geo.plan",),
             error_codes=(RECIPE_NOT_FOUND, RECIPE_PARAM_INVALID),
+            unavailable=(RECIPE_NOT_FOUND, "recipe_registry_not_configured"),
         ),
         ConformanceClass(
             "model",
@@ -121,6 +126,7 @@ CONFORMANCE_CLASSES: dict[str, ConformanceClass] = {
             STABILITY_PROVISIONAL,
             "geo.invoke: call a type=model GeoCard through an inference provider.",
             methods=("geo.invoke",),
+            unavailable=(INVALID_ARGUMENT, "model_backend_not_configured"),
         ),
         ConformanceClass(
             "pushdown",
@@ -129,7 +135,8 @@ CONFORMANCE_CLASSES: dict[str, ConformanceClass] = {
             STABILITY_PROVISIONAL,
             "Delegate geo.execute to the node that owns the data, via a registry.",
             error_codes=(PUSHDOWN_UNRESOLVED,),
-            params=("pushdown",),
+            params=("pushdown_spec",),
+            unavailable=(PUSHDOWN_UNRESOLVED, "pushdown_not_available"),
         ),
         ConformanceClass(
             "federation",
@@ -139,6 +146,7 @@ CONFORMANCE_CLASSES: dict[str, ConformanceClass] = {
             "Resolve federated_sources (<registry_url>#<card_id>) one hop across registries.",
             error_codes=(FEDERATION_UNRESOLVED,),
             params=("federated_sources",),
+            unavailable=(FEDERATION_UNRESOLVED, "federation_not_available"),
         ),
         ConformanceClass(
             "operations",
@@ -161,9 +169,29 @@ CONFORMANCE_CLASSES: dict[str, ConformanceClass] = {
             "GAAG contract_binding: execution must be authorized by a registered contract.",
             error_codes=(CONTRACT_BINDING_REJECTED,),
             params=("contract_binding",),
+            unavailable=(CONTRACT_BINDING_REJECTED, "no_gaag_registry"),
         ),
     )
 }
+
+
+def validate_third_party_class(cls: ConformanceClass) -> None:
+    """Rules for conformance classes contributed by third-party extensions.
+
+    Third parties may add **Extensions (L2)** only: they cannot redefine a
+    built-in class, claim Core/Profile tier, take ``geo.*`` method names
+    (reserved for GeoNexus) or use error codes outside the vendor block.
+    """
+    if cls.name in CONFORMANCE_CLASSES:
+        raise ValueError(f"conformance class {cls.name!r} is built in")
+    if cls.tier != TIER_EXTENSION:
+        raise ValueError(f"third-party class {cls.name!r} must have tier 'extension'")
+    reserved = [m for m in cls.methods if m.startswith("geo.")]
+    if reserved:
+        raise ValueError(f"'geo.*' method names are reserved for GeoNexus: {reserved}")
+    stray = [c for c in cls.error_codes if c not in VENDOR_ERROR_CODE_RANGE]
+    if stray:
+        raise ValueError(f"third-party error codes must be in 2900-2999: {stray}")
 
 
 def error_code_owner(code: int) -> str | None:
@@ -179,6 +207,8 @@ def build_manifest(
     details: Mapping[str, Mapping[str, Any]] | None = None,
     *,
     write_auth: bool,
+    remote_writes: str | None = None,
+    extra_classes: Mapping[str, ConformanceClass] | None = None,
 ) -> dict[str, Any]:
     """The additive ``geo.capabilities`` keys for a node.
 
@@ -189,21 +219,29 @@ def build_manifest(
         details: optional class name → extra facts merged into that class entry.
         write_auth: whether state-changing methods require an authenticated
             caller (security floor C7).
+        remote_writes: how writes from other machines are treated:
+            ``authenticated``, ``loopback_only`` or ``open_insecure``
+            (defaults from ``write_auth``).
+        extra_classes: third-party classes contributed by installed extensions.
     """
-    unknown = set(enabled) - set(CONFORMANCE_CLASSES)
+    classes = {**CONFORMANCE_CLASSES, **dict(extra_classes or {})}
+    unknown = set(enabled) - set(classes)
     if unknown:
         raise ValueError(f"unknown conformance classes: {sorted(unknown)}")
     details = details or {}
-    flags = {name: bool(enabled.get(name, False)) for name in CONFORMANCE_CLASSES}
+    flags = {name: bool(enabled.get(name, False)) for name in classes}
     flags["core"] = True
     return {
         "manifest_version": MANIFEST_VERSION,
-        "conformance": [CONFORMANCE_CLASSES[n].id for n, on in flags.items() if on],
+        "conformance": [classes[n].id for n, on in flags.items() if on],
         "conformance_classes": {
             name: cls.describe(flags[name], **dict(details.get(name, {})))
-            for name, cls in CONFORMANCE_CLASSES.items()
+            for name, cls in classes.items()
         },
-        "security": {"write_auth": "required" if write_auth else "none"},
+        "security": {
+            "write_auth": "required" if write_auth else "none",
+            "remote_writes": remote_writes or ("authenticated" if write_auth else "loopback_only"),
+        },
     }
 
 

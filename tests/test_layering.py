@@ -51,10 +51,6 @@ NON_CORE_DISTS = [
 #: injected interface (e.g. a ``RecipeResolver`` / ``Governance`` protocol).
 KNOWN_UPWARD_IMPORTS: Counter[tuple[str, str]] = Counter(
     {
-        ("geomcp/server.py", "recipe"): 4,
-        ("geomcp/server.py", "registry"): 3,
-        ("geomcp/server.py", "gaag"): 1,
-        ("geomcp/server.py", "operations"): 1,
         ("geonode/node.py", "admission"): 2,
         ("geonode/node.py", "registry"): 1,
         ("geonode/runtime.py", "operations"): 1,
