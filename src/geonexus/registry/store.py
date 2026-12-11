@@ -198,6 +198,15 @@ class RegistryStore:
             self._save()
             return updated
 
+    def replace(self, entry: RegistryEntry) -> RegistryEntry:
+        """Persist an updated entry for an existing card (revision workflow)."""
+        with self._lock:
+            if entry.card.id not in self._entries:
+                raise RegistryEntryNotFound(f"Card not registered: {entry.card.id}")
+            self._entries[entry.card.id] = entry
+            self._save()
+            return entry
+
     def approve(
         self, card_id: str, note: str | None = None, by: str | None = None
     ) -> RegistryEntry:

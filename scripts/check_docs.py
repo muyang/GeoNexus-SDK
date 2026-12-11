@@ -30,7 +30,8 @@ SKIP_PREFIXES = ("geonexus.*", "geonexus.<")
 
 BACKTICK = re.compile(r"`([^`]+)`")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-DOTTED = re.compile(r"\bgeonexus(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+# `(?<![\w-])`: `x-geonexus.input_schema` is a card key (an extension block), not a module.
+DOTTED = re.compile(r"(?<![\w-])geonexus(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 GEO_METHOD = re.compile(r"`(geo\.[A-Za-z_][A-Za-z0-9_]*)`")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 #: 反引号里的仓库内路径引用，例如 `docs/GEOTASK.md`、`scripts/check_docs.py`。

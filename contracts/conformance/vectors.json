@@ -1,6 +1,8 @@
 {
   "description": "GeoMCP 一致性测试向量 — 传输无关，两方 CI 各自独立验证",
   "protocol_version": "1.0.0",
+  "conformance_class": "core/1.0",
+  "contract_version": "1.2.0",
   "vectors": [
     {
       "id": "V001-capabilities-success",
@@ -249,6 +251,135 @@
         "jsonrpc": "2.0",
         "hasError": true,
         "errorCode": 2003
+      }
+    },
+    {
+      "id": "V014-capability-manifest",
+      "description": "geo.capabilities 携带 1.2 能力清单，且声明 core/1.0",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-014",
+        "method": "geo.capabilities",
+        "params": {}
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasResult": true,
+        "resultSchema": {
+          "required": ["manifest_version", "conformance", "conformance_classes", "security"]
+        },
+        "resultIncludes": {
+          "conformance": ["core/1.0"]
+        },
+        "resultEquals": {
+          "security.write_auth": "none",
+          "security.remote_writes": "loopback_only"
+        }
+      }
+    },
+    {
+      "id": "V015-remote-write-refused",
+      "description": "C7：无写鉴权的节点拒绝非本机的写请求 → 2011, HTTP 401",
+      "client": "remote",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-015",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": ["amazon-ndvi-2015"],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2011,
+        "errorReason": "remote_write_requires_auth",
+        "httpStatus": 401
+      }
+    },
+    {
+      "id": "V016-remote-discovery-open",
+      "description": "C7：发现类方法对非本机调用方保持开放",
+      "client": "remote",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-016",
+        "method": "geo.capabilities",
+        "params": {}
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasResult": true,
+        "httpStatus": 200
+      }
+    },
+    {
+      "id": "V017-secured-requires-key",
+      "description": "配置了写鉴权：无 key 的写请求 → HTTP 401",
+      "fixture": "secured",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-017",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": ["amazon-ndvi-2015"],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "httpStatus": 401
+      }
+    },
+    {
+      "id": "V018-secured-with-key",
+      "description": "配置了写鉴权：带 key 的写请求成功",
+      "fixture": "secured",
+      "headers": {
+        "X-API-Key": "node-key"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-018",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": ["amazon-ndvi-2015"],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasResult": true
+      }
+    },
+    {
+      "id": "V019-unknown-method-before-auth",
+      "description": "C3：未知方法先于鉴权返回 -32601",
+      "fixture": "secured",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "vec-019",
+        "method": "geo.unknown",
+        "params": {}
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": -32601
       }
     }
   ]

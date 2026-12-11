@@ -1,0 +1,134 @@
+{
+  "conformance_class": "recipe/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'recipe' class",
+  "vectors": [
+    {
+      "id": "R001-advertised",
+      "description": "geo.capabilities claims recipe/1.0 and lists geo.plan",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r1",
+        "method": "geo.capabilities",
+        "params": {}
+      },
+      "expect": {
+        "hasResult": true,
+        "resultIncludes": {
+          "conformance": [
+            "recipe/1.0"
+          ],
+          "methods": [
+            "geo.plan"
+          ]
+        }
+      }
+    },
+    {
+      "id": "R002-plan-success",
+      "description": "geo.plan materialises an approved recipe without running it",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r2",
+        "method": "geo.plan",
+        "params": {
+          "recipe": "recipe://geonexus/sdg-15-3-1",
+          "run_id": "run-1",
+          "params": {
+            "year": 2019
+          }
+        }
+      },
+      "expect": {
+        "hasResult": true,
+        "resultSchema": {
+          "required": [
+            "recipe_id",
+            "run_id",
+            "tasks",
+            "deliverables"
+          ],
+          "run_id": "run-1"
+        }
+      }
+    },
+    {
+      "id": "R003-unknown-recipe",
+      "description": "unknown recipe address -> 2005",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r3",
+        "method": "geo.plan",
+        "params": {
+          "recipe": "recipe://nobody/none",
+          "run_id": "x"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2005
+      }
+    },
+    {
+      "id": "R004-param-out-of-range",
+      "description": "parameter outside its contract -> 2006",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r4",
+        "method": "geo.plan",
+        "params": {
+          "recipe": "recipe://geonexus/sdg-15-3-1",
+          "run_id": "x",
+          "params": {
+            "year": 2030
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2006
+      }
+    },
+    {
+      "id": "R005-no-catalogue",
+      "description": "class installed but no catalogue bound -> 2005 recipe_registry_not_configured",
+      "fixture": "reference",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r5",
+        "method": "geo.plan",
+        "params": {
+          "recipe": "recipe://geonexus/sdg-15-3-1",
+          "run_id": "x"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2005,
+        "errorReason": "recipe_registry_not_configured"
+      }
+    },
+    {
+      "id": "R006-not-installed",
+      "description": "class not installed -> geo.plan is not a method (-32601)",
+      "fixture": "core-only",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "r6",
+        "method": "geo.plan",
+        "params": {
+          "recipe": "recipe://geonexus/sdg-15-3-1",
+          "run_id": "x"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": -32601
+      }
+    }
+  ]
+}

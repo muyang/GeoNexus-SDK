@@ -6,6 +6,119 @@ project uses Semantic Versioning.
 
 ## [Unreleased]
 
+### Added — GeoCard 1.1 (ISO 19115) and automatic card lifecycle
+
+- GeoCard 1.1: the GeoCard_Explained modules aligned with ISO 19115-1:2014.
+  - New optional modules: `metadata`, `citation`, `topic_categories`, `i18n`,
+    `size`, `fields`, `execution`, `constraints`, `maintenance`, `distribution`
+    and namespaced `extensions`.
+  - Extra band, I/O and vertical-extent attributes.
+  - ISO code lists are used for the new modules' enumerations.
+  - 1.0 cards stay valid and serialize unchanged.
+- Disclosure tiers (`geonexus.geocard.disclosure`): one table maps every card
+  path to L1/L2/L3/SYS. `geo.describe` gains `disclosure` (contract 1.2.0), and
+  SYS fields never leave the node. Deviations from GeoCard_Explained are
+  documented with their reasons.
+- Completeness profile (`geonexus.geocard.profile.assess`): reports
+  discoverable, invocable and publishable separately. Findings carry their
+  module, tier and `autofix`.
+- ISO 19115 crosswalk (`geonexus.geocard.iso19115`): export to ISO 19115-3 XML;
+  import from ISO 19115-3 and ISO 19139 (CSW catalogues). DTDs are refused and
+  input is size-limited.
+- Automatic generation (`geonexus.register.generate`, `geonexus card generate`):
+  - One pipeline for GeoTIFF, GeoJSON, CSV, URL, STAC, OpenAPI, MCP tool, OGC
+    process, ISO records and existing cards.
+  - Observed values only, with every auto-filled path reported; heuristic
+    values become suggestions.
+  - Field types are inferred, and degree resolutions are converted to metres.
+- Automatic revision (`geonexus.geocard.revision`, `geonexus card diff|revise`):
+  - A digest over the caller-visible card.
+  - A contract-aware diff classified as breaking, compatible, editorial or none.
+  - Card revision, resource edition and contract version (`interface.version`)
+    are kept apart.
+- Registry revisions:
+  - `PUT /cards/{id}`, `GET /cards/{id}/revisions` and
+    `POST /cards/{id}/revision/approve|reject`.
+  - Breaking revisions wait for review while the approved card stays served.
+  - `RegistryClient.publish/revise/revisions`.
+- `geonexus card generate|assess|disclose|diff|revise|export-iso|import-iso|publish`.
+
+### Fixed — card lifecycle
+
+- `GeoNode.advertise` skipped cards that were already registered, so a changed
+  card was never updated at the registry. It now submits a revision.
+- The public registration profile accepts GeoCard 1.1 equivalents
+  (`citation.edition`, `citation.responsible`) alongside the legacy keys
+  `x-geonexus.revision` and `provenance.provider`.
+- The docs checker no longer reads `x-geonexus.<key>` card keys as Python names.
+
+### Security (behaviour change)
+
+- **Security floor C7 is enforced.** A node without write credentials:
+  - refuses to bind a non-loopback host (`InsecureBindError`; the CLI exits with 2);
+  - answers writes (`geo.execute`, `geo.invoke`, extension methods) and
+    `/artifact` from non-loopback clients with `2011` / HTTP 401.
+
+  To restore the previous behaviour explicitly, use `--insecure` /
+  `allow_insecure=True`, which logs a warning and advertises
+  `remote_writes: open_insecure`. `geonexus node start` and `geonexus mcp serve`
+  gain `--api-key` (repeatable) and read `GEONEXUS_NODE_API_KEYS`.
+- With credentials configured, non-`geo.*` extension methods now require them too.
+
+### Added
+
+- `docs/LAYERING.md`: three-tier SDK layering (Core / Profiles / Extensions) with
+  normative core constraints, module assignment, measured gaps and a 1.x migration plan.
+- `tests/test_layering.py`: enforces the core dependency floor and freezes existing
+  core→profile/extension imports as shrink-only debt.
+- Capability manifest in `geo.capabilities` (additive): `manifest_version`,
+  `conformance`, `conformance_classes` and `security.write_auth`. Unlike the
+  legacy `v2` block, every flag reflects the node's actual configuration.
+- `geonexus.geomcp.conformance`: `CONFORMANCE_CLASSES`, `ConformanceClass`,
+  `build_manifest`, `conforms_to` (version-aware, and reads legacy nodes),
+  `error_code_owner`. Also `GeoMCPClient.conforms_to`.
+- Every GeoNexus error code and GeoMCP method now has exactly one owning
+  conformance class; new codes are allocated in blocks of 100 from 2100.
+- `docs/API_STABILITY.md`: tier · stability column (stable / provisional /
+  experimental). Names listed before 1.2 keep their 1.x deprecation guarantee.
+- Extension point (`geonexus.geomcp.extensions`): `GeoMCPExtension` hooks (`methods`,
+  `wrap`, `route`, `resolve`, `admit`, capability fragments) and the
+  `geonexus.extensions` entry-point group. Recipe, model, pushdown, federation,
+  operations and contract binding are now built-in extensions in their own packages,
+  loaded lazily; one that cannot be imported is reported in `geo.health` and its
+  requests get the class's documented error. `GeoMCPServer.configure_extension`,
+  `add_extension`, `extension`, and `builtin_extensions=False` for a Core-only node.
+- Contract 1.1.0: per-class conformance vectors (`contracts/conformance/index.json`,
+  `classes/*.json`, 48 vectors in all, 19 of them core), OpenAPI with the manifest,
+  the error-code registry and `X-API-Key`, and an updated capabilities mock plus a
+  `2011` error mock. `tests/conformance/test_contract_vectors.py` runs every vector
+  over HTTP.
+- `GeoNode(api_keys=..., allow_insecure=..., extensions=...)`, `GeoNode.check_bind`,
+  and `extension_status`.
+
+### Deprecated
+
+- `GeoMCPServer` constructor arguments `registry_url`, `forward_timeout`,
+  `forward_api_key`, `pushdown_defaults`, `recipe_registry`, `model_backend`,
+  `gaag_registry` and `governance` now emit `DeprecationWarning`; use
+  `configure_extension`. The matching attributes keep working until 2.0.
+
+### Fixed
+
+- A missing required skill input returns `2004 INVALID_ARGUMENT`, as contract
+  1.0.0 and `docs/GEOMCP.md` always specified (it returned `-32602`).
+- Quota (`2010`) and authorization (`2011`) errors returned by a governed call now
+  carry HTTP 429 / 401 / 403, like the same errors raised by the auth layer (they
+  returned 200).
+- Registry health probes no longer leave gaps: healthy nodes are re-probed before
+  their observation expires, and a failed observation stays valid until its
+  backed-off re-probe. Previously, a dead node read as "unknown" and kept
+  receiving federated traffic (`test_health_aware_fanout`).
+- The core install (`pip install geonexus-sdk`) can import `geonexus.geomcp` and
+  `geonexus.geonode` again. The FastAPI transport moved to `geonexus.geomcp.http`
+  (`GeoMCPServer.create_app` still works and delegates there), and `GeoMCPClient`
+  imports httpx on first use.
+
 ## [1.1.4] - 2026-11-22
 
 ### Added

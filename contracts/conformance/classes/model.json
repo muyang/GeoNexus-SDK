@@ -1,0 +1,103 @@
+{
+  "conformance_class": "model/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'model' class",
+  "vectors": [
+    {
+      "id": "M001-advertised",
+      "description": "geo.capabilities claims model/1.0",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "m1",
+        "method": "geo.capabilities",
+        "params": {}
+      },
+      "expect": {
+        "hasResult": true,
+        "resultIncludes": {
+          "conformance": [
+            "model/1.0"
+          ],
+          "methods": [
+            "geo.invoke"
+          ]
+        }
+      }
+    },
+    {
+      "id": "M002-invoke-success",
+      "description": "geo.invoke on a type=model card returns the outcome",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "m2",
+        "method": "geo.invoke",
+        "params": {
+          "model": "toy-model",
+          "inputs": {
+            "x": 1
+          }
+        }
+      },
+      "expect": {
+        "hasResult": true,
+        "resultSchema": {
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "M003-not-a-model",
+      "description": "geo.invoke on a data card -> 2004",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "m3",
+        "method": "geo.invoke",
+        "params": {
+          "model": "amazon-ndvi-2015"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2004
+      }
+    },
+    {
+      "id": "M004-unknown-card",
+      "description": "geo.invoke on an unknown card -> 2002",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "m4",
+        "method": "geo.invoke",
+        "params": {
+          "model": "ghost-model"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2002
+      }
+    },
+    {
+      "id": "M005-no-backend",
+      "description": "class installed but no backend -> 2004",
+      "fixture": "reference",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "m5",
+        "method": "geo.invoke",
+        "params": {
+          "model": "toy-model"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2004
+      }
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "conformance_class": "federation/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'federation' class",
+  "vectors": [
+    {
+      "id": "F001-malformed",
+      "description": "source without '#' -> 2009 malformed_source",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "f1",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "federated_sources": [
+            "garbage-without-hash"
+          ]
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2009,
+        "errorReason": "malformed_source"
+      }
+    },
+    {
+      "id": "F002-unreachable",
+      "description": "unreachable remote registry -> 2009 registry_unreachable",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "f2",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "federated_sources": [
+            "http://127.0.0.1:9#amazon-ndvi-2015"
+          ]
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2009,
+        "errorReason": "registry_unreachable"
+      }
+    },
+    {
+      "id": "F003-not-installed",
+      "description": "class not installed -> 2009 federation_not_available",
+      "fixture": "core-only",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "f3",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "federated_sources": [
+            "http://127.0.0.1:9#amazon-ndvi-2015"
+          ]
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2009,
+        "errorReason": "federation_not_available"
+      }
+    }
+  ]
+}

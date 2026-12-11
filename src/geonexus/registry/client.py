@@ -64,6 +64,45 @@ class RegistryClient:
             body["status"] = status
         return self._call("POST", "/cards", json=body)
 
+    def revise(
+        self, card: GeoCard, node_url: str | None = None, note: str | None = None
+    ) -> dict[str, Any]:
+        """Submit a new revision of a registered card (1.2).
+
+        Returns ``{"status": "unchanged" | "revised" | "pending-review", "kind", ...}``:
+        breaking revisions of an approved card wait for review while the
+        approved revision stays served.
+        """
+        body: dict[str, Any] = {"card": card.to_dict()}
+        if node_url is not None:
+            body["node_url"] = node_url
+        if note:
+            body["note"] = note
+        return self._call("PUT", f"/cards/{card.id}", json=body)
+
+    def publish(self, card: GeoCard, node_url: str, status: str | None = None) -> dict[str, Any]:
+        """Register a card, or submit a revision when it is already registered."""
+        try:
+            return self.register(card, node_url=node_url, status=status)
+        except RegistryClientError as exc:
+            if exc.code != 409:
+                raise
+            return self.revise(card, node_url=node_url)
+
+    def revisions(self, card_id: str) -> dict[str, Any]:
+        """Revision history and any revision pending review."""
+        return self._call("GET", f"/cards/{card_id}/revisions")
+
+    def approve_revision(self, card_id: str, note: str | None = None) -> dict[str, Any]:
+        return self._call(
+            "POST", f"/cards/{card_id}/revision/approve", json={"note": note} if note else {}
+        )
+
+    def reject_revision(self, card_id: str, note: str | None = None) -> dict[str, Any]:
+        return self._call(
+            "POST", f"/cards/{card_id}/revision/reject", json={"note": note} if note else {}
+        )
+
     def unregister(self, card_id: str) -> dict[str, Any]:
         return self._call("DELETE", f"/cards/{card_id}")
 

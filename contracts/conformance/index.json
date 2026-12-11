@@ -1,0 +1,140 @@
+{
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors per conformance class (docs/LAYERING.md). A node passes a class when it passes every vector of that class against the named fixtures. Core is mandatory; other classes are required only if the node claims them in geo.capabilities.conformance.",
+  "classes": {
+    "core": {
+      "version": "1.0",
+      "tier": "core",
+      "file": "vectors.json",
+      "default_fixture": "reference"
+    },
+    "recipe": {
+      "version": "1.0",
+      "tier": "profile",
+      "file": "classes/recipe.json",
+      "default_fixture": "recipe"
+    },
+    "model": {
+      "version": "1.0",
+      "tier": "profile",
+      "file": "classes/model.json",
+      "default_fixture": "model"
+    },
+    "pushdown": {
+      "version": "1.0",
+      "tier": "profile",
+      "file": "classes/pushdown.json",
+      "default_fixture": "reference"
+    },
+    "federation": {
+      "version": "1.0",
+      "tier": "profile",
+      "file": "classes/federation.json",
+      "default_fixture": "reference"
+    },
+    "operations": {
+      "version": "1.0",
+      "tier": "profile",
+      "file": "classes/operations.json",
+      "default_fixture": "operations"
+    },
+    "contract-binding": {
+      "version": "1.0",
+      "tier": "extension",
+      "file": "classes/contract-binding.json",
+      "default_fixture": "contract-binding"
+    }
+  },
+  "fixtures": {
+    "reference": {
+      "description": "Node 'conformance-node', no write authentication, every built-in class installed but unconfigured.",
+      "geocards": [
+        {
+          "id": "amazon-ndvi-2015",
+          "type": "data",
+          "bbox": [
+            -73.9,
+            -15.0,
+            -44.0,
+            5.0
+          ],
+          "crs": "EPSG:4326",
+          "temporal": [
+            "2015-01-01",
+            "2025-12-31"
+          ],
+          "capabilities": [
+            "ndvi"
+          ]
+        },
+        {
+          "id": "toy-model",
+          "type": "model"
+        }
+      ],
+      "skills": [
+        {
+          "name": "ndvi-analysis",
+          "required_inputs": [
+            "red",
+            "nir"
+          ],
+          "behavior": "fails (2003) when any input value contains 'missing'; otherwise returns status ok"
+        }
+      ]
+    },
+    "core-only": {
+      "extends": "reference",
+      "description": "No conformance class other than core is installed."
+    },
+    "secured": {
+      "extends": "reference",
+      "description": "Write authentication: X-API-Key 'node-key'."
+    },
+    "recipe": {
+      "extends": "reference",
+      "description": "Recipe catalogue containing the approved recipe examples/sdg_15_3_1/recipe.yaml (address recipe://geonexus/sdg-15-3-1)."
+    },
+    "model": {
+      "extends": "reference",
+      "description": "Model backend with provider 'echo' that returns status ok and echoes the inputs for any type=model card."
+    },
+    "operations": {
+      "extends": "reference",
+      "description": "Node governance; principal key 'alice-key' (subject alice, tenant t-alice, scopes geo:execute, geo:read-results); default tenant limits."
+    },
+    "operations-exhausted": {
+      "extends": "operations",
+      "description": "Tenant limits whose monthly CPU budget (0.5 s) is below the per-call estimate (1 s), so the first metered call exceeds quota."
+    },
+    "contract-binding": {
+      "extends": "reference",
+      "description": "Empty GAAG contract registry."
+    },
+    "operations-pending": {
+      "extends": "operations",
+      "description": "The quota ledger holds a reservation still marked running for principal alice, request_id 'stuck-1', for geo.execute of ndvi-analysis on amazon-ndvi-2015 with red=red.tif, nir=nir.tif (as if the node crashed mid-call)."
+    }
+  },
+  "vector_format": {
+    "request": "JSON-RPC payload POSTed to /geomcp (or httpMethod/httpPath for plain HTTP)",
+    "fixture": "fixture name (default: the class default_fixture)",
+    "client": "'local' (loopback, default) or 'remote' (a non-loopback peer address)",
+    "headers": "extra HTTP headers",
+    "expect": {
+      "jsonrpc": "envelope version",
+      "id": "echoed id",
+      "hasResult": "result present",
+      "hasError": "error present",
+      "errorCode": "error.code",
+      "errorReason": "error.data.reason",
+      "httpStatus": "HTTP status code",
+      "resultSchema": "{required: [keys], <key>: <expected scalar>}",
+      "resultIncludes": "{<key>: [items that must be in that list]}",
+      "resultEquals": "{<dotted.path>: <expected value>}",
+      "status": "HTTP status for plain HTTP vectors",
+      "bodySchema": "{required: [keys]}"
+    },
+    "setup": "requests sent first, in order, with the same client and headers; their responses are not checked"
+  }
+}

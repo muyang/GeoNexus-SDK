@@ -1,0 +1,148 @@
+{
+  "conformance_class": "pushdown/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'pushdown' class",
+  "vectors": [
+    {
+      "id": "P001-local-decision",
+      "description": "strategy=local executes here and explains the decision",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "p1",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "pushdown_spec": {
+            "strategy": "local"
+          }
+        }
+      },
+      "expect": {
+        "hasResult": true,
+        "resultEquals": {
+          "status": "ok",
+          "pushdown.decision": "local"
+        }
+      }
+    },
+    {
+      "id": "P002-auto-without-estimates",
+      "description": "strategy=auto with missing estimates falls back to local with a reason",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "p2",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "pushdown_spec": {
+            "strategy": "auto"
+          }
+        }
+      },
+      "expect": {
+        "hasResult": true,
+        "resultEquals": {
+          "pushdown.decision": "local"
+        }
+      }
+    },
+    {
+      "id": "P003-push-unbound",
+      "description": "strategy=push without a registry binding -> 2008 no_registry_binding",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "p3",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "pushdown_spec": {
+            "strategy": "push"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2008,
+        "errorReason": "no_registry_binding"
+      }
+    },
+    {
+      "id": "P004-bad-strategy",
+      "description": "unknown strategy -> 2004",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "p4",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "pushdown_spec": {
+            "strategy": "teleport"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2004
+      }
+    },
+    {
+      "id": "P005-not-installed",
+      "description": "class not installed -> 2008 pushdown_not_available (never silently ignored)",
+      "fixture": "core-only",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "p5",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "pushdown_spec": {
+            "strategy": "local"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2008,
+        "errorReason": "pushdown_not_available"
+      }
+    }
+  ]
+}

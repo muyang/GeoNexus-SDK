@@ -5,7 +5,12 @@ info:
     GeoMCP 是 GeoNexus 的地理空间交互协议，基于 JSON-RPC 2.0，传输无关。
     HTTP 传输绑定：POST /geomcp 分发所有 JSON-RPC 请求。
     协议版本：1.0.0（冻结方法集，新增通过 geo.capabilities → methods 协商）。
-  version: 1.0.0
+    契约 1.2.0（加法式）：geo.describe 支持 disclosure 披露层级；GeoCard 1.1 模块与 ISO 19115 对齐。
+    契约 1.1.0（加法式）：一致性类（core / recipe / model / pushdown / federation /
+    operations / contract-binding）经 geo.capabilities 的 conformance 清单声明；
+    每个类的一致性向量见 conformance/index.json。安全底线 C7：无写鉴权的节点
+    只接受本机的写请求（geo.execute / geo.invoke / 扩展方法 / GET /artifact）。
+  version: 1.2.0
   contact:
     name: GeoNexus Team
 
@@ -19,9 +24,16 @@ paths:
       summary: JSON-RPC 2.0 分发端点
       description: |
         所有 GeoMCP 方法通过此端点分发，method 字段区分具体操作。
-        HTTP 200 表示有效的 JSON-RPC（包括错误响应）。
+        HTTP 200 表示有效的 JSON-RPC（包括大多数应用错误响应）。
         格式错误的请求体返回 HTTP 400 + JSON-RPC Parse Error。
+        1.1.0：鉴权与配额错误无论在哪一层产生，HTTP 状态一致——
+        2011（缺凭据 / 远端写被 C7 拒绝）→ 401，缺 scope → 403，2010（配额）→ 429。
+        响应体始终是完整的 JSON-RPC 信封，客户端应读取 error.code 而不是只看状态码。
+        未知方法在任何鉴权判断之前返回 -32601（C3）。
       operationId: dispatch
+      security:
+        - {}
+        - NodeApiKey: []
       requestBody:
         required: true
         content:
@@ -65,6 +77,27 @@ paths:
                       red: "/data/red.tif"
                       nir: "/data/nir.tif"
                     request_id: "task-001"
+              plan:
+                summary: 物化配方（recipe 类，只读）
+                value:
+                  jsonrpc: "2.0"
+                  id: "req-005"
+                  method: "geo.plan"
+                  params:
+                    recipe: "recipe://geonexus/sdg-15-3-1"
+                    run_id: "run-001"
+                    params:
+                      year: 2019
+              invoke:
+                summary: 调用模型卡（model 类）
+                value:
+                  jsonrpc: "2.0"
+                  id: "req-006"
+                  method: "geo.invoke"
+                  params:
+                    model: "toy-model"
+                    inputs:
+                      x: 1
               health_rpc:
                 summary: 健康检查（JSON-RPC）
                 value:
@@ -85,6 +118,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonRpcError'
+        '401':
+          description: "写方法缺少有效凭据，或无写鉴权节点收到远端写请求（2011 / 历史的 -32602）"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
+        '403':
+          description: "凭据有效但缺少所需 scope（2011，data.scope）"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
+        '429':
+          description: "节点本地配额耗尽（2010）"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
 
   /health:
     get:
@@ -113,6 +164,15 @@ paths:
                 $ref: '#/components/schemas/CapabilitiesResponse'
 
 components:
+  securitySchemes:
+    NodeApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        节点写凭据。发现类方法（geo.capabilities / geo.describe / geo.health /
+        geo.plan）不需要；写方法需要——无写鉴权的节点只接受本机调用方（C7）。
+
   schemas:
     # ── JSON-RPC 信封 ──
 
@@ -169,7 +229,20 @@ components:
             2001    Skill not found
             2002    GeoCard not found
             2003    Execution failed
-            2004    Invalid argument
+            2004    Invalid argument（如缺少必需的技能输入）
+            —— 以下为各一致性类所有（契约 1.1.0 起登记归属）——
+            2005    Recipe not found              (recipe)
+            2006    Recipe param invalid          (recipe)
+            2007    Contract binding rejected     (contract-binding)
+            2008    Pushdown unresolved           (pushdown)
+            2009    Federation unresolved         (federation)
+            2010    Quota exceeded                (operations)
+            2011    Authorization required        (operations；C7 远端写拒绝亦用此码)
+            2012    Idempotency conflict          (operations)
+            2013    Invocation pending            (operations)
+            分配规则：2000–2099 冻结，仅 core 可再分配；新的类按 100 一段自 2100 起分配；
+            2900–2999 留给第三方扩展。类未安装时使用该类的 error.data.reason
+            （如 recipe_registry_not_configured / pushdown_not_available）。
         message:
           type: string
         data:
@@ -210,6 +283,67 @@ components:
           type: array
           items:
             type: string
+        manifest_version:
+          type: string
+          example: "1.0"
+          description: "能力清单格式版本（契约 1.1.0 起）"
+        conformance:
+          type: array
+          items:
+            type: string
+          example: ["core/1.0", "recipe/1.0", "federation/1.0"]
+          description: "此刻真能服务的一致性类（name/MAJOR.MINOR）；只列已启用的"
+        conformance_classes:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ConformanceClassEntry'
+          description: "所有已知一致性类（含未启用的），客户端据此区分「此节点不支持」与「不认识」"
+        security:
+          $ref: '#/components/schemas/SecurityPosture'
+
+    ConformanceClassEntry:
+      type: object
+      required: [version, tier, stability, enabled]
+      properties:
+        version:
+          type: string
+          example: "1.0"
+        tier:
+          type: string
+          enum: [core, profile, extension]
+        stability:
+          type: string
+          enum: [stable, provisional, experimental]
+        enabled:
+          type: boolean
+        methods:
+          type: array
+          items:
+            type: string
+        params:
+          type: array
+          items:
+            type: string
+          description: "此类给已有方法新增的请求字段（如 geo.execute 的 pushdown_spec）"
+        error_codes:
+          type: array
+          items:
+            type: integer
+
+    SecurityPosture:
+      type: object
+      required: [write_auth, remote_writes]
+      properties:
+        write_auth:
+          type: string
+          enum: [required, none]
+        remote_writes:
+          type: string
+          enum: [authenticated, loopback_only, open_insecure]
+          description: |
+            authenticated —— 写方法需要凭据；
+            loopback_only —— 无凭据，只接受本机写请求（C7 默认）；
+            open_insecure —— 运维显式覆盖（--insecure），任何能连上的人都能执行。
 
     ToolDescriptor:
       type: object
@@ -252,6 +386,10 @@ components:
           items:
             type: string
           description: 要查询的 Skill 名称列表，省略表示全部
+        disclosure:
+          type: string
+          enum: [L1, L2, L3]
+          description: "契约 1.2.0：GeoCard 披露层级——L1 发现、L2 调用、L3 全部已文档化内容（缺省）。系统管理（SYS）字段永不返回。"
 
     DescribeResult:
       type: object
@@ -290,7 +428,18 @@ components:
           description: 技能参数
         request_id:
           type: string
-          description: 全链路追踪 ID
+          description: "全链路追踪 ID（operations 类下同时是幂等键）"
+        pushdown_spec:
+          type: object
+          description: "pushdown 类：strategy = local | migrate | push | auto，可选 data_bytes、bandwidth_bps、remote_queue_s"
+        federated_sources:
+          type: array
+          items:
+            type: string
+          description: "federation 类：跨注册中心引用 <registry_url>#<card_id>"
+        contract_binding:
+          type: string
+          description: "contract-binding 类：GAAG 合约 ID，执行前必须通过合约门控"
 
     SpatialContext:
       type: object
@@ -364,6 +513,19 @@ components:
         time:
           type: string
           format: date-time
+        extensions:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              status:
+                type: string
+                enum: [loaded, unavailable]
+              class:
+                type: string
+              error:
+                type: string
+          description: "扩展加载结果（契约 1.1.0）；不可用的扩展会写明原因，从不静默消失"
         checks:
           type: object
           properties:

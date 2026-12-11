@@ -1,0 +1,3 @@
+# GeoNexus SDK v1.1.4 with the node server, the official MCP adapter and the geospatial extras
+# (fastapi, uvicorn, httpx, mcp, numpy, rasterio, shapely, pyproj). Nothing else is needed.
+geonexus-sdk[server,mcp,geo] @ git+https://github.com/muyang/GeoNexus-SDK.git@v1.1.4

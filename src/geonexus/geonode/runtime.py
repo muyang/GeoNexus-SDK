@@ -14,7 +14,7 @@ from typing import Any
 from ..geomcp.models import ExecuteParams
 from ..geomcp.protocol import (
     EXECUTION_FAILED,
-    INVALID_PARAMS,
+    INVALID_ARGUMENT,
     SKILL_NOT_FOUND,
     GeoMCPProtocolError,
 )
@@ -51,7 +51,7 @@ class LocalRuntime:
         """Execute a skill for a GeoMCP ``geo.execute`` request.
 
         Raises :class:`GeoMCPProtocolError` with JSON-RPC error codes on
-        failure (SKILL_NOT_FOUND / INVALID_PARAMS / EXECUTION_FAILED).
+        failure (SKILL_NOT_FOUND / INVALID_ARGUMENT / EXECUTION_FAILED).
         """
         skill = self.skill_registry.get(params.skill)
         if skill is None:
@@ -68,10 +68,18 @@ class LocalRuntime:
 
         missing = skill.validate_inputs(params.params)
         if missing:
+            # 2004 per contract 1.0.0 (mocks/errors/invalid-argument.json): the
+            # envelope is valid; the *skill argument* is not. -32602 is reserved
+            # for malformed method params.
             raise GeoMCPProtocolError(
-                INVALID_PARAMS,
-                f"Skill '{skill.name}' missing required input(s): {missing}",
-                {"missing": missing},
+                INVALID_ARGUMENT,
+                f"Invalid argument: skill '{skill.name}' missing required input(s): {missing}",
+                {
+                    "skill": skill.name,
+                    "missing": missing,
+                    "required": list((skill.input_schema or {}).get("required", [])),
+                    "provided": sorted(params.params),
+                },
             )
 
         resolved_cards = [self._resolve_card(card_id) for card_id in params.geocards]

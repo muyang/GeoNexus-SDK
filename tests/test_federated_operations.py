@@ -917,3 +917,54 @@ def test_invalid_http_rpc_shapes_keep_protocol_errors_not_server_exceptions(tmp_
                 "/geomcp", content=json.dumps(value), headers={"Content-Type": "application/json"}
             )
             assert response.status_code == 400 and response.json()["error"]["code"] == -32600
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _settle(manager: ProbeManager, url: str, clock: _Clock) -> dict:
+    manager.refresh([url])
+    deadline = time.monotonic() + 5
+    while manager.pending and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return manager.snapshot(url)
+
+
+def test_healthy_nodes_are_reprobed_before_their_observation_expires():
+    clock, up = _Clock(), {"ok": True}
+
+    def probe(url):
+        if not up["ok"]:
+            raise ConnectionError("refused")
+        return {"transport": True}
+
+    manager = ProbeManager(ttl=10, probe=probe, clock=clock)
+    assert _settle(manager, "http://n", clock)["status"] == "available"
+    clock.now += 7.6  # past refresh-ahead (7.5s), still inside the 10s TTL
+    up["ok"] = False
+    assert manager.snapshot("http://n")["status"] == "available"  # not lapsed to unknown
+    assert _settle(manager, "http://n", clock)["status"] == "unavailable"
+    manager.close()
+
+
+def test_failed_observation_stays_valid_until_backed_off_reprobe():
+    clock = _Clock()
+
+    def probe(url):
+        raise ConnectionError("refused")
+
+    manager = ProbeManager(ttl=1, probe=probe, clock=clock)
+    assert _settle(manager, "http://down", clock)["status"] == "unavailable"
+    clock.now += 5  # well past the 1s TTL, but before the ≥12s backoff
+    assert manager.snapshot("http://down")["status"] == "unavailable"
+    manager.close()
+
+
+def test_refresh_ahead_must_precede_expiry():
+    with pytest.raises(ValueError):
+        ProbeManager(refresh_ahead=1.0)

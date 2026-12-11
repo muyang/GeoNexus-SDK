@@ -1,0 +1,234 @@
+{
+  "conformance_class": "operations/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'operations' class",
+  "vectors": [
+    {
+      "id": "O001-advertised",
+      "description": "geo.capabilities claims operations/1.0 and required write auth",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o1",
+        "method": "geo.capabilities",
+        "params": {}
+      },
+      "expect": {
+        "hasResult": true,
+        "resultIncludes": {
+          "conformance": [
+            "operations/1.0"
+          ]
+        },
+        "resultEquals": {
+          "security.write_auth": "required",
+          "security.remote_writes": "authenticated"
+        }
+      }
+    },
+    {
+      "id": "O002-no-credential",
+      "description": "governed write without a credential -> 2011, HTTP 401",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o2",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2011,
+        "httpStatus": 401
+      }
+    },
+    {
+      "id": "O003-principal",
+      "description": "governed write with a principal key succeeds",
+      "headers": {
+        "X-API-Key": "alice-key"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o3",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "hasResult": true,
+        "resultEquals": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "O004-quota",
+      "description": "monthly budget below the estimate -> 2010, HTTP 429",
+      "fixture": "operations-exhausted",
+      "headers": {
+        "X-API-Key": "alice-key"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o4",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          }
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2010,
+        "httpStatus": 429
+      }
+    },
+    {
+      "id": "O005-idempotency-conflict",
+      "description": "a request_id reused with a different payload -> 2012",
+      "headers": {
+        "X-API-Key": "alice-key"
+      },
+      "setup": [
+        {
+          "jsonrpc": "2.0",
+          "id": "o5a",
+          "method": "geo.execute",
+          "params": {
+            "skill": "ndvi-analysis",
+            "geocards": [
+              "amazon-ndvi-2015"
+            ],
+            "params": {
+              "red": "red.tif",
+              "nir": "nir.tif"
+            },
+            "request_id": "idem-1"
+          }
+        }
+      ],
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o5",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "other.tif",
+            "nir": "nir.tif"
+          },
+          "request_id": "idem-1"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2012
+      }
+    },
+    {
+      "id": "O006-idempotent-replay",
+      "description": "the same request_id and payload replays the settled result",
+      "headers": {
+        "X-API-Key": "alice-key"
+      },
+      "setup": [
+        {
+          "jsonrpc": "2.0",
+          "id": "o6a",
+          "method": "geo.execute",
+          "params": {
+            "skill": "ndvi-analysis",
+            "geocards": [
+              "amazon-ndvi-2015"
+            ],
+            "params": {
+              "red": "red.tif",
+              "nir": "nir.tif"
+            },
+            "request_id": "idem-2"
+          }
+        }
+      ],
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o6",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "request_id": "idem-2"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasResult": true,
+        "resultEquals": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "id": "O007-pending",
+      "description": "a request_id whose invocation is still running (or crashed unreconciled) -> 2013",
+      "fixture": "operations-pending",
+      "headers": {
+        "X-API-Key": "alice-key"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "o7",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "request_id": "stuck-1"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2013
+      }
+    }
+  ]
+}

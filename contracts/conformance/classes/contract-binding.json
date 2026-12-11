@@ -1,0 +1,87 @@
+{
+  "conformance_class": "contract-binding/1.0",
+  "contract_version": "1.2.0",
+  "description": "GeoMCP conformance vectors for the 'contract-binding' class",
+  "vectors": [
+    {
+      "id": "C001-unknown-contract",
+      "description": "binding to an unregistered contract -> 2007 contract_not_found",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "c1",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "contract_binding": "contract://none"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2007,
+        "errorReason": "contract_not_found"
+      }
+    },
+    {
+      "id": "C002-no-registry",
+      "description": "binding declared on a node without a GAAG registry -> 2007 no_gaag_registry",
+      "fixture": "reference",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "c2",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "contract_binding": "contract://none"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2007,
+        "errorReason": "no_gaag_registry"
+      }
+    },
+    {
+      "id": "C003-not-installed",
+      "description": "class not installed -> 2007 no_gaag_registry",
+      "fixture": "core-only",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "c3",
+        "method": "geo.execute",
+        "params": {
+          "skill": "ndvi-analysis",
+          "geocards": [
+            "amazon-ndvi-2015"
+          ],
+          "params": {
+            "red": "red.tif",
+            "nir": "nir.tif"
+          },
+          "contract_binding": "contract://none"
+        }
+      },
+      "expect": {
+        "jsonrpc": "2.0",
+        "hasError": true,
+        "errorCode": 2007,
+        "errorReason": "no_gaag_registry"
+      }
+    }
+  ]
+}

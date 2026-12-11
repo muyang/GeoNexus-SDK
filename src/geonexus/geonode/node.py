@@ -17,11 +17,14 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from ..geocard.model import GeoCard
+from ..geomcp.extensions import GeoMCPExtension, load_extensions
 from ..geomcp.models import DescribeParams, ExecuteParams
+from ..geomcp.security import require_secure_bind
 from ..geomcp.server import GeoMCPServer
 from .registry import GeoCardRegistry, SkillRegistry
 from .runtime import LocalRuntime
@@ -124,6 +127,9 @@ class GeoNode:
         enable_plugins: bool = True,
         api_key_principals: dict[str, dict[str, Any]] | None = None,
         governance: Any | None = None,
+        extensions: Iterable[GeoMCPExtension] = (),
+        api_keys: set[str] | None = None,
+        allow_insecure: bool = False,
     ) -> None:
         self.name = name
         self.host = host
@@ -147,18 +153,30 @@ class GeoNode:
             engine=self.runtime,
             geocard_registry=self.geocard_registry,
             skill_registry=self.skill_registry,
-            registry_url=registry_url,
-            recipe_registry=recipe_registry,
             artifact_roots=[self.workdir],
-            gaag_registry=gaag_registry,
+            api_keys=api_keys,
             api_key_principals=api_key_principals,
-            governance=governance,
+            extensions=extensions,
+            allow_insecure=allow_insecure,
         )
+        # Profile/Extension features are extensions of the server (docs/LAYERING.md).
+        # GeoNode keeps its convenience arguments and maps them onto extensions.
+        for ext_name, options in (
+            ("pushdown", {"registry_url": registry_url}),
+            ("recipe", {"registry": recipe_registry}),
+            ("contract-binding", {"registry": gaag_registry}),
+            ("operations", {"governance": governance}),
+        ):
+            given = {k: v for k, v in options.items() if v is not None}
+            if given:
+                self.server.configure_extension(ext_name, **given)
         if governance is not None:
             self.runtime.credential_resolver = governance.credentials
         # 插件（pip entry-points）是第三方能力的正门：启动即发现，坏了只坏自己
         self.plugin_status = load_plugins(self) if enable_plugins else []
         self.server.plugin_status = self.plugin_status
+        #: Third-party GeoMCP extensions (entry-point group ``geonexus.extensions``).
+        self.extension_status = load_extensions(self.server) if enable_plugins else []
 
     # ------------------------------------------------------------------ #
     # Federation (V1.0+): bind a registry to enable node-level delegation
@@ -287,13 +305,19 @@ class GeoNode:
         endpoint = endpoint or f"http://{self.host}:{self.port}"
         with RegistryClient(registry_url, api_key=api_key) as registry:
             for card in self.geocard_registry.list_cards():
-                try:
-                    registry.register(card, node_url=endpoint)
-                except RegistryClientError as exc:
-                    if exc.code == 409:
-                        logger.info("Card '%s' already advertised at %s", card.id, registry_url)
-                        continue
-                    raise
+                # A card that is already registered is submitted as a revision
+                # (1.2): before this, a changed card was silently skipped and
+                # the registry kept serving the stale one.
+                outcome = registry.publish(card, node_url=endpoint)
+                status = outcome.get("status")
+                if status not in ("registered", "unchanged"):
+                    logger.info(
+                        "Card '%s' at %s: %s (%s revision)",
+                        card.id,
+                        registry_url,
+                        status,
+                        outcome.get("kind"),
+                    )
             for skill in self.skill_registry.list_skills():
                 capabilities = skill.geocard.capability_names() if skill.geocard is not None else []
                 try:
@@ -353,6 +377,10 @@ class GeoNode:
         logger.info("Starting GeoNode '%s' on %s:%s", self.name, self.host, self.port)
         self.server.run(host=self.host, port=self.port, log_level=self.log_level)
 
+    def check_bind(self, host: str | None = None) -> None:
+        """Security floor C7: refuse a non-loopback bind without write auth."""
+        require_secure_bind(self.server, host or self.host)
+
     def start_in_thread(self, host: str | None = None, port: int | None = None) -> RunningServer:
         """Start the node's GeoMCP server in a background thread.
 
@@ -363,6 +391,7 @@ class GeoNode:
 
         host = host or self.host
         port = port if port is not None else self.port
+        self.check_bind(host)
         config = uvicorn.Config(
             self.create_app(),
             host=host,

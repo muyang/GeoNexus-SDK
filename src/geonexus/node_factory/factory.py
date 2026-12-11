@@ -129,8 +129,9 @@ class FactoryNode:
             skill_registry=self.node.skill_registry,
             artifact_roots=[],
             api_key_principals=api_key_principals,
-            governance=governance,
         )
+        if governance is not None:
+            self.node.server.configure_extension("operations", governance=governance)
         if api_key:
             self.node.server.api_keys.add(api_key)
         if governance is not None:

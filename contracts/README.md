@@ -33,8 +33,40 @@ geonexus-contracts/          ← 此目录将移入 mgbackend 仓库
 │       ├── execution-failed.json
 │       └── invalid-argument.json
 └── conformance/
-    └── vectors.json          ← 13 个一致性测试向量
+    ├── index.json            ← 一致性类索引：每个类的版本、层级、向量文件与 fixture 描述
+    ├── vectors.json          ← core/1.0 向量（19 个；V014–V019 为 1.1.0 新增）
+    └── classes/              ← 各一致性类的向量（1.1.0 起）
+        ├── recipe.json             geo.plan（2005/2006）
+        ├── model.json              geo.invoke
+        ├── pushdown.json           pushdown_spec（2008）
+        ├── federation.json         federated_sources（2009）
+        ├── operations.json         身份/配额/幂等（2010–2013）
+        └── contract-binding.json   GAAG 合约门控（2007，实验性）
 ```
+
+## 一致性类与向量（1.1.0）
+
+节点**必须**通过 `core` 的全部向量；其余类只有在节点于 `geo.capabilities.conformance`
+里声明了它时才必须通过（声明即承诺）。`index.json` 描述每个类用到的 fixture
+（参考节点、仅 core、带写鉴权、带配方目录……），描述是语言无关的，
+两方各自按描述搭建等价节点。
+
+向量格式在 1.0.0 基础上**只加不改**：
+
+| 字段 | 含义 |
+|------|------|
+| `fixture` | 向量所需的节点形态（缺省为该类的 `default_fixture`） |
+| `client` | `local`（本机，缺省）或 `remote`（非本机地址）——用于 C7 |
+| `headers` | 额外 HTTP 头（如 `X-API-Key`） |
+| `setup` | 先按序发送的请求（同 client/headers，不校验响应），用于幂等类向量 |
+| `expect.errorReason` | `error.data.reason` 必须相等 |
+| `expect.httpStatus` | HTTP 状态码必须相等 |
+| `expect.resultIncludes` | `{键: [元素]}`——结果中该列表必须包含这些元素 |
+| `expect.resultEquals` | `{点号路径: 值}`——如 `pushdown.decision: local` |
+
+Python 侧由 `tests/conformance/test_contract_vectors.py` 逐条执行本目录的向量
+（经真实 HTTP 传输），并校验：索引覆盖全部一致性类、每个类拥有的错误码都有向量、
+mocks 与 SDK 的能力清单一致。契约与实现漂移会直接让 CI 变红。
 
 ## 谁负责什么
 
@@ -46,7 +78,7 @@ geonexus-contracts/          ← 此目录将移入 mgbackend 仓库
 ## 版本管理
 
 ```
-VERSION 文件内容：1.0.0
+VERSION 文件内容：1.2.0
 ```
 
 - 契约文件变更时（新增方法、修改响应结构、增加 mock），VERSION +1
@@ -56,7 +88,7 @@ VERSION 文件内容：1.0.0
 ```xml
 <!-- mgbackend/pom.xml -->
 <properties>
-    <geonexus-contracts.version>1.0.0</geonexus-contracts.version>
+    <geonexus-contracts.version>1.2.0</geonexus-contracts.version>
 </properties>
 ```
 
@@ -91,3 +123,5 @@ sequenceDiagram
 | 契约版本 | 日期 | 变更 |
 |----------|------|------|
 | 1.0.0 | 2026-09 | 初始版本：4 方法 + 5 错误码 + 7 技能 |
+| 1.1.0 | 2026-11 | 加法式：一致性类与能力清单（`conformance` / `conformance_classes` / `security`）；各类向量（core 19 个 + `classes/*.json` 29 个）；错误码 2005–2013 登记归属与分配规则；安全底线 C7（无写鉴权节点拒绝远端写，HTTP 401 / 2011）；2010/2011 的 HTTP 状态在所有层一致（429 / 401 / 403）；`mocks/errors/authorization-required.json` |
+| 1.2.0 | 2026-11 | 加法式：`geo.describe` 的 `disclosure`（L1/L2/L3）参数，SYS 字段永不返回；GeoCard 1.1 的 ISO 19115 对齐模块（见 SDK `docs/GEOCARD_ISO19115.md`） |

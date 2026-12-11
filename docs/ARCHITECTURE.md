@@ -131,3 +131,10 @@ protocol does not hard-code them.
 These belong to later phases (see `docs/MVP_IMPLEMENTATION.md` for the
 roadmap). The MVP's job is to prove the **contract → protocol → execution**
 loop end to end.
+
+## 9. Layering
+
+The SDK is organised into three tiers — **Core** (hard constraints, MUST),
+**Profiles** (recommended, SHOULD) and **Extensions** (free, MAY). See
+[LAYERING.md](LAYERING.md) for the normative constraints, module assignment
+and migration plan.
