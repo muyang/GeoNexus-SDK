@@ -22,5 +22,6 @@ htmlcov/
 .env.*
 !.env.example
 private-runtime/
-examples/flightway_wetland/output/
+examples/case_studies/legacy/flightway_wetland/output/
+examples/case_studies/legacy/*/output/
 private-keys/
