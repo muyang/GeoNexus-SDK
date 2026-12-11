@@ -7,10 +7,10 @@ import time
 import uuid
 from typing import Any
 
-from ..admission import NodeAnnouncement
-from ..admission.models import digest, utcnow
 from geonexus_core.geocard.contracts import ResultManifest
 
+from ..admission import NodeAnnouncement
+from ..admission.models import digest, utcnow
 from .factory import _validate
 
 

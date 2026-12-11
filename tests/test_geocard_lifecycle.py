@@ -586,7 +586,9 @@ def test_generate_from_raster_converts_degree_resolution() -> None:
     pytest.importorskip("rasterio")
     from geonexus.register.generate import generate
 
-    result = generate(ROOT / "examples/case_studies/legacy/amazon_ndvi/output/ndvi_2015.tif", now=NOW)
+    result = generate(
+        ROOT / "examples/case_studies/legacy/amazon_ndvi/output/ndvi_2015.tif", now=NOW
+    )
     card = result.card
     assert card["size"]["width"] == 720 and card["bands"][0]["dtype"] == "float32"
     assert 4000 < card["spatial"]["resolution"] < 5000  # metres, not 0.04 degrees

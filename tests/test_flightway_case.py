@@ -26,7 +26,13 @@ from geonexus.recipe import (
     materialize,
 )
 
-CASE_DIR = Path(__file__).resolve().parent.parent / "examples" / "case_studies" / "legacy" / "flightway_wetland"
+CASE_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "examples"
+    / "case_studies"
+    / "legacy"
+    / "flightway_wetland"
+)
 CARD = CASE_DIR / "case.card.yaml"
 RECIPE = CASE_DIR / "recipe.yaml"
 DATA = CASE_DIR / "data" / "rfi"

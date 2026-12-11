@@ -11,6 +11,9 @@
 3. **协议方法名**：`` `geo.x` `` 必须是 ``geonexus.geomcp.protocol.METHODS``
    里注册过的方法。
 4. **相对链接**：``[text](path)`` 的相对路径必须真实存在。
+5. **反引号路径**：`` `docs/X.md` `` 这类仓库内路径必须存在，但案例运行后
+   才生成的产物（`` out/ ``、`` logs/ ``、`` remediation/TASKS.md ``）与
+   泛指的文件名（`` SKILL.md ``）不算——它们是产物或泛指，仓库里本来就没有。
 
 只读、无副作用、退出码即结论（0 = 一致）。CI 直接跑它。
 """
@@ -31,7 +34,8 @@ SKIP_PREFIXES = ("geonexus.*", "geonexus.<")
 BACKTICK = re.compile(r"`([^`]+)`")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # `(?<![\w-])`: `x-geonexus.input_schema` is a card key (an extension block), not a module.
-DOTTED = re.compile(r"(?<![\w-])geonexus(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+# `(?<![/])`: `server/sdk/geonexus.ts` is a file in another repository, not an attribute.
+DOTTED = re.compile(r"(?<![\w/-])geonexus(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 GEO_METHOD = re.compile(r"`(geo\.[A-Za-z_][A-Za-z0-9_]*)`")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 #: 反引号里的仓库内路径引用，例如 `docs/GEOTASK.md`、`scripts/check_docs.py`。
@@ -39,6 +43,19 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 #: `` `application/json` `` 这类 MIME 都会被误判成路径。
 PATH_REF = re.compile(r"`([A-Za-z0-9_./-]+\.(?:md|py|json|ya?ml|toml|sh|mjs|txt))`")
 TABLE_MODULE = re.compile(r"^\|\s*`(geonexus\.[A-Za-z_.]+)`\s*\|(.+)\|\s*$")
+
+#: 案例运行后才写出的目录：文档描述它们是对的，但仓库里不会有。
+GENERATED_PARTS = {"out", "logs"}
+#: 案例写出的固定文件名，同上。
+GENERATED_REFS = {"remediation/TASKS.md"}
+#: 泛指的文件名（代理的指引文件），不是本仓库路径。
+GENERIC_NAMES = {"SKILL.md"}
+
+
+def _is_generated(ref: str) -> bool:
+    if ref in GENERATED_REFS or ref in GENERIC_NAMES:
+        return True
+    return any(part in GENERATED_PARTS for part in ref.split("/")[:-1])
 
 
 class Problems:
@@ -209,6 +226,8 @@ def check_path_refs(problems: Problems) -> int:
             for ref in PATH_REF.findall(line):
                 if "/" not in ref and not ref.endswith(".md"):
                     continue  # 裸的 .py 名字太容易误判，只认带目录的
+                if _is_generated(ref):
+                    continue  # 运行后生成的产物 / 泛指文件名，不作为仓库路径校验
                 checked += 1
                 if _resolve_ref(ref, path.parent):
                     continue

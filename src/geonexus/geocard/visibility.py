@@ -23,7 +23,6 @@ from typing import Any
 
 from geonexus_core.geocard.model import COMPONENT_ROLES, GeoCard
 
-
 __all__ = [
     "DEFAULT_VISIBILITY",
     "GATING_ROLES",

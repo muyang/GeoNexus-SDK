@@ -315,7 +315,6 @@ def generate(
     elif kind == "file-card":
         from geonexus_core.geocard.loader import load_geocard_dict
 
-
         card = load_geocard_dict(str(source), validate=False)
     elif kind == "iso":
         from ..geocard.iso19115 import from_iso_xml
@@ -389,7 +388,6 @@ def generate(
     )
     filled += finalized
     from geonexus_core.geocard.model import GeoCard
-
 
     clean = GeoCard.model_validate(card).to_dict()
     report = assess(clean)

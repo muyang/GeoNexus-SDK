@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
-
+from typing import TYPE_CHECKING, Any
 
 from ..geocard.model import GeoCard
+
+if TYPE_CHECKING:  # httpx is imported lazily; the name is only used in annotations
+    import httpx
 
 logger = logging.getLogger(__name__)
 

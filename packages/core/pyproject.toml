@@ -51,10 +51,11 @@ geonexus_core = ["data/*.json", "py.typed"]
 testpaths = ["tests"]
 
 [tool.ruff]
+# Same policy as the root package: one repo, one lint configuration.
 line-length = 100
 target-version = "py310"
-extend-exclude = ["src/geonexus/data"]
+extend-exclude = ["src/geonexus_core/data"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "SIM108"]

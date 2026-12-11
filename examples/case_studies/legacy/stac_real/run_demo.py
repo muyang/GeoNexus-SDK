@@ -207,6 +207,7 @@ def run(output_dir: str | None = None, item_url: str | None = None) -> dict:
         print("      Falling back to SYNTHETIC execution (see amazon_ndvi demo).")
         sys.path.insert(0, str(DEMO_DIR.parent.as_posix()))
         from examples.case_studies.legacy.amazon_ndvi import skill as ndvi_skill
+
         from geonexus.geomcp.models import ExecuteParams
         from geonexus.geonode import GeoNode
 

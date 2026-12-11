@@ -2,6 +2,7 @@
 
 Nothing here is part of the SDK. It keeps each case short.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -16,9 +17,9 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 
 # Study areas (west, south, east, north; EPSG:4326)
-NAIROBI_BBOX = [36.65, -1.45, 37.11, -1.16]      # Nairobi County
-SHORT_RAINS_BBOX = [37.5, -3.5, 40.5, 0.5]       # semi-arid eastern Kenya, rain mostly Oct-Dec
-NINO34_BBOX = [-170.0, -5.0, -120.0, 5.0]        # Nino 3.4 region, 5S-5N, 170W-120W
+NAIROBI_BBOX = [36.65, -1.45, 37.11, -1.16]  # Nairobi County
+SHORT_RAINS_BBOX = [37.5, -3.5, 40.5, 0.5]  # semi-arid eastern Kenya, rain mostly Oct-Dec
+NINO34_BBOX = [-170.0, -5.0, -120.0, 5.0]  # Nino 3.4 region, 5S-5N, 170W-120W
 
 
 def out_dir(case_file: str) -> Path:
@@ -82,7 +83,10 @@ def serve(app, port: int, host: str = "127.0.0.1"):
     thread.start()
     for _ in range(100):
         with contextlib.suppress(httpx.HTTPError):
-            if httpx.get(f"http://{host}:{port}/health", timeout=1, trust_env=False).status_code < 500:
+            if (
+                httpx.get(f"http://{host}:{port}/health", timeout=1, trust_env=False).status_code
+                < 500
+            ):
                 break
         time.sleep(0.1)
     try:
@@ -95,14 +99,29 @@ def serve(app, port: int, host: str = "127.0.0.1"):
 def client(endpoint: str, key: str | None, timeout: float = 120):
     """A GeoMCP client that ignores proxy variables (nodes are on loopback or a private network)."""
     import httpx
+
     from geonexus.geomcp import GeoMCPClient
 
-    return GeoMCPClient(endpoint, api_key=key, timeout=timeout,
-                        client=httpx.Client(base_url=endpoint, timeout=timeout, trust_env=False))
+    return GeoMCPClient(
+        endpoint,
+        api_key=key,
+        timeout=timeout,
+        client=httpx.Client(base_url=endpoint, timeout=timeout, trust_env=False),
+    )
 
 
-def factory_node(node_id: str, name: str, resources, handlers=None, *, port: int, root=None, credentials=None,
-                 endpoint: str | None = None, **inventory):
+def factory_node(
+    node_id: str,
+    name: str,
+    resources,
+    handlers=None,
+    *,
+    port: int,
+    root=None,
+    credentials=None,
+    endpoint: str | None = None,
+    **inventory,
+):
     """Build a FactoryNode from ResourceSpecs, the way a start script does (see case 3).
 
     endpoint is the address other machines use; it goes into every GeoCard's access block (default: loopback).
@@ -111,8 +130,12 @@ def factory_node(node_id: str, name: str, resources, handlers=None, *, port: int
     from geonexus.node_factory import FactoryNode, Inventory
 
     inv = Inventory(
-        node=NodeDeclaration(node_id=node_id, name=name, operator="GeoNexus case studies",
-                             endpoint=endpoint or f"http://127.0.0.1:{port}"),
+        node=NodeDeclaration(
+            node_id=node_id,
+            name=name,
+            operator="GeoNexus case studies",
+            endpoint=endpoint or f"http://127.0.0.1:{port}",
+        ),
         resource_root=str(root or DATA),
         resources=list(resources),
         **inventory,

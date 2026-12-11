@@ -22,10 +22,9 @@ from pathlib import Path
 from typing import Any
 
 from geonexus_core.geocard.model import GeoCard
-
-from ..geomcp.extensions import GeoMCPExtension, load_extensions
 from geonexus_core.geomcp.models import DescribeParams, ExecuteParams
 
+from ..geomcp.extensions import GeoMCPExtension, load_extensions
 from ..geomcp.security import require_secure_bind
 from ..geomcp.server import GeoMCPServer
 from .registry import GeoCardRegistry, SkillRegistry

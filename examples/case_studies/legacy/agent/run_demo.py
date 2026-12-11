@@ -24,6 +24,7 @@ while not (REPO_ROOT / "pyproject.toml").exists():
 sys.path.insert(0, str(REPO_ROOT))
 
 from examples.case_studies.legacy.amazon_ndvi import skill as ndvi_skill  # noqa: E402
+
 from geonexus.agent import Goal, GoalStep, run_goal  # noqa: E402
 from geonexus.geocard import GeoCardBuilder, load_geocard  # noqa: E402
 from geonexus.geonode import GeoNode, Skill  # noqa: E402

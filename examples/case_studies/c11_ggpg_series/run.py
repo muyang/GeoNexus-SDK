@@ -8,6 +8,7 @@ GGPGNode clips each product to the request bbox and period and returns the area 
 
     python c11_ggpg_series/run.py --node http://<ggpg-host>:9861 [--what worldpop|chirps|all]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from common import NAIROBI_BBOX, SHORT_RAINS_BBOX, client, out_dir, read_key  # noqa: E402
+
 from geonexus.geomcp import GeoMCPClientError  # noqa: E402
 
 WORLDPOP = "gh.data.ggpg.worldpop-1km-2020"
@@ -30,8 +32,12 @@ def layer(c, card, bbox, start, end, retries=3):
     """One layer.get call; returns the single output port of the result."""
     for attempt in range(retries):
         try:
-            res = c.execute("layer.get", geocards=[card], spatial={"bbox": bbox},
-                            temporal={"start": start, "end": end})
+            res = c.execute(
+                "layer.get",
+                geocards=[card],
+                spatial={"bbox": bbox},
+                temporal={"start": start, "end": end},
+            )
             return next(iter(res["outputs"]["outputs"].values()))
         except GeoMCPClientError as exc:
             if attempt == retries - 1:
@@ -44,7 +50,13 @@ def worldpop(c, out: Path) -> Path:
     rows = []
     for year in range(2000, 2021):
         port = layer(c, WORLDPOP, NAIROBI_BBOX, f"{year}-01-01", f"{year}-12-31")
-        rows.append({"year": year, "population": round(port["total"]), "source": "WorldPop 1 km UN-adjusted"})
+        rows.append(
+            {
+                "year": year,
+                "population": round(port["total"]),
+                "source": "WorldPop 1 km UN-adjusted",
+            }
+        )
         print(f"{year}: {rows[-1]['population']:,}")
     path = out / "nairobi_population_2000_2020.csv"
     with path.open("w", newline="") as f:
@@ -80,7 +92,11 @@ def chirps(c, out: Path, first=1981, last=2024, workers=4) -> Path:
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--node", default="http://127.0.0.1:9861", help="GGPGNode base URL")
-    ap.add_argument("--key-name", default="ggpg", help="reads ~/.config/geonexus/<name>.key or GEONEXUS_KEY_<NAME>")
+    ap.add_argument(
+        "--key-name",
+        default="ggpg",
+        help="reads ~/.config/geonexus/<name>.key or GEONEXUS_KEY_<NAME>",
+    )
     ap.add_argument("--what", choices=["worldpop", "chirps", "all"], default="all")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", type=Path, default=None)

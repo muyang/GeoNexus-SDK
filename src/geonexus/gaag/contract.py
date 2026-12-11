@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
-from ..geocard import GeoCard
 from geonexus_core.geocard.builder import GeoCardBuilder
 
+from ..geocard import GeoCard
 
 
 class GAAGError(Exception):

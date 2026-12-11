@@ -23,7 +23,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from geonexus_core.geocard.model import COMPONENT_ROLES, ParamSpec
 
-
 __all__ = [
     "RECIPE_VERSION",
     "STEP_KINDS",

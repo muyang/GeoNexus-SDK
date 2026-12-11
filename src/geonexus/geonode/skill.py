@@ -12,7 +12,6 @@ from typing import Any
 
 from geonexus_core.geocard.model import GeoCard
 
-
 # Handler contract: ``handler(params: dict, context: SkillContext) -> dict``
 Handler = Callable[[dict[str, Any], "SkillContext"], dict[str, Any]]
 

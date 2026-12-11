@@ -11,9 +11,18 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from ..recipe import RecipeRegistry
-from geonexus_core.registry.models import REVIEW_STATUSES, STATUS_APPROVED, STATUS_PENDING, STATUS_REJECTED, RegistryEntry, RegistrySearchResult, SkillDescriptor, SkillEntry
+from geonexus_core.registry.models import (
+    REVIEW_STATUSES,
+    STATUS_APPROVED,
+    STATUS_PENDING,
+    STATUS_REJECTED,
+    RegistryEntry,
+    RegistrySearchResult,
+    SkillDescriptor,
+    SkillEntry,
+)
 
+from ..recipe import RecipeRegistry
 from .store import (
     PluginEntryConflict,
     PluginEntryNotFound,
@@ -169,9 +178,7 @@ class RegistryServer:
         submitted_by: str | None = None,
     ) -> dict[str, Any]:
         from geonexus_core.geocard.model import GeoCard
-
         from geonexus_core.geocard.validator import validate_card_schema
-
 
         if self.public_submissions:
             import copy
@@ -223,10 +230,9 @@ class RegistryServer:
         A card that is pending or rejected is simply replaced (a resubmission).
         """
         from geonexus_core.geocard.model import GeoCard
-
-        from ..geocard.revision import NONE, card_digest
         from geonexus_core.geocard.validator import validate_card_schema
 
+        from ..geocard.revision import NONE, card_digest
 
         entry = self.store.get(card_id)
         if entry is None:
@@ -310,7 +316,6 @@ class RegistryServer:
     ) -> dict[str, Any]:
         """Approve (promote) or reject (drop) a held breaking revision."""
         from geonexus_core.geocard.model import GeoCard
-
 
         entry = self.store.get(card_id)
         if entry is None:
@@ -993,7 +998,6 @@ class RegistryServer:
             if not isinstance(raw, dict):
                 raise HTTPException(status_code=422, detail="Body must contain 'plugin'")
             from geonexus_core.registry.models import PluginEntry as _PE
-
 
             try:
                 entry = _PE.model_validate(raw)

@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 
 from geonexus_core.geomcp.protocol import WRITE_METHODS
 
-
 if TYPE_CHECKING:
     from .server import GeoMCPServer
 

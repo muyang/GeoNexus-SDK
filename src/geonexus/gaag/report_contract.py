@@ -30,7 +30,6 @@ from pathlib import Path
 from typing import Any
 
 from geonexus_core.geocard.builder import GeoCardBuilder
-
 from geonexus_core.geocard.model import COMPONENT_ROLES, GeoCard
 
 from .contract import GAAGContract

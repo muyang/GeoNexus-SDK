@@ -12,6 +12,7 @@ differ from CPC's table by up to a few tenths of a degree; from 2006 on the base
     python c10_nino34/build_index.py --netcdf ~/Downloads/sst.mnmean.nc
     python c10_nino34/build_index.py --download          # fetches the file first
 """
+
 from __future__ import annotations
 
 import argparse
@@ -72,15 +73,17 @@ def main():
     years = np.array([s[0] for s in series])
     base = (years >= 1991) & (years <= 2020)
     clim = {m: sst[base & (months == m)].mean() for m in range(1, 13)}
-    anom = np.array([v - clim[m] for v, m in zip(sst, months)])
+    anom = np.array([v - clim[m] for v, m in zip(sst, months, strict=False)])
     oni = np.convolve(anom, np.ones(3) / 3, mode="same")
     oni[0] = oni[-1] = np.nan
     with OUT.open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["year", "month", "sst_c", "anom_c", "oni_c"])
-        for (y, m, v), d, o in zip(series, anom, oni):
+        for (y, m, v), d, o in zip(series, anom, oni, strict=False):
             w.writerow([y, m, f"{v:.3f}", f"{d:.3f}", "" if np.isnan(o) else f"{o:.2f}"])
-    print(f"wrote {OUT} ({len(series)} months, {series[0][0]}-{series[0][1]:02d} to {series[-1][0]}-{series[-1][1]:02d})")
+    print(
+        f"wrote {OUT} ({len(series)} months, {series[0][0]}-{series[0][1]:02d} to {series[-1][0]}-{series[-1][1]:02d})"
+    )
 
 
 if __name__ == "__main__":

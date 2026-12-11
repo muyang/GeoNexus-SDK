@@ -95,7 +95,12 @@ def test_ndvi(tmp_path) -> None:
 
     node = GeoNode(name="ndvi-node", port=0, workdir=str(out_dir))
     card = load_geocard(
-        Path(__file__).resolve().parent.parent / "examples" / "case_studies" / "legacy" / "amazon_ndvi" / "geocard.yaml"
+        Path(__file__).resolve().parent.parent
+        / "examples"
+        / "case_studies"
+        / "legacy"
+        / "amazon_ndvi"
+        / "geocard.yaml"
     )
     node.register_geocard(card)
     node.register_skill(

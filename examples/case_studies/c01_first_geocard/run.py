@@ -3,19 +3,34 @@
 Input : data/kenya_counties.geojson (47 county polygons)
 Output: out/kenya_counties.geocard.json
 """
+
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from common import DATA, NAIROBI_BBOX, out_dir  # noqa: E402
-from geonexus.geocard import ContractValidator, GeoCard, GeoCardBuilder, validate_card_schema  # noqa: E402
+
+from geonexus.geocard import (  # noqa: E402
+    ContractValidator,
+    GeoCard,
+    GeoCardBuilder,
+    validate_card_schema,
+)
 
 # 1. Read the facts from the file itself rather than typing them: extent, count, fields.
 fc = json.loads((DATA / "kenya_counties.geojson").read_text())
 xs, ys = [], []
 for f in fc["features"]:
-    for ring in (r for poly in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]]) for r in poly):
+    for ring in (
+        r
+        for poly in (
+            f["geometry"]["coordinates"]
+            if f["geometry"]["type"] == "MultiPolygon"
+            else [f["geometry"]["coordinates"]]
+        )
+        for r in poly
+    ):
         xs += [p[0] for p in ring]
         ys += [p[1] for p in ring]
 bbox = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)]
@@ -27,12 +42,14 @@ card = (
         type="data",
         name="Kenya counties (47, ADM1)",
         description=f"{len(fc['features'])} county boundaries of Kenya, simplified to 0.01 degrees, "
-                    "with the county name in the 'county' property.",
+        "with the county name in the 'county' property.",
     )
     .spatial(bbox=bbox, crs="EPSG:4326", geometry="polygon")
-    .provenance(provider="geoBoundaries (William & Mary geoLab)",
-                source="https://www.geoboundaries.org",
-                lineage="gbOpen ADM1 for KEN, served by GGPGNode, simplified with shapely (0.01 deg)")
+    .provenance(
+        provider="geoBoundaries (William & Mary geoLab)",
+        source="https://www.geoboundaries.org",
+        lineage="gbOpen ADM1 for KEN, served by GGPGNode, simplified with shapely (0.01 deg)",
+    )
     .license(name="Public Domain", url="https://www.geoboundaries.org")
     .access(protocol="file", format="application/geo+json")
     .tag("kenya", "admin-boundaries", "adm1")

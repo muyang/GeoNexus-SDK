@@ -13,15 +13,6 @@ from geonexus_core.geomcp.conformance import (
     conforms_to,
     error_code_owner,
 )
-from .extensions import (
-    BUILTIN_EXTENSIONS,
-    EXTENSION_ENTRY_POINT_GROUP,
-    ExecutionState,
-    ExtensionError,
-    GeoMCPExtension,
-    discover_extension_entry_points,
-    load_extensions,
-)
 from geonexus_core.geomcp.models import (
     DescribeParams,
     ExecuteParams,
@@ -53,6 +44,16 @@ from geonexus_core.geomcp.protocol import (
     build_response,
     make_request_id,
     parse_request,
+)
+
+from .extensions import (
+    BUILTIN_EXTENSIONS,
+    EXTENSION_ENTRY_POINT_GROUP,
+    ExecutionState,
+    ExtensionError,
+    GeoMCPExtension,
+    discover_extension_entry_points,
+    load_extensions,
 )
 from .server import PROTOCOL_VERSION, GeoMCPServer
 

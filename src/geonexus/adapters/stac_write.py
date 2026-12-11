@@ -32,7 +32,6 @@ from typing import Any
 
 from geonexus_core.geocard.model import GeoCard
 
-
 logger = logging.getLogger(__name__)
 
 _STAC_ID_RE = re.compile(r"[^a-zA-Z0-9._~-]+")

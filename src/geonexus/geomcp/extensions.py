@@ -33,7 +33,6 @@ from .conformance import CONFORMANCE_CLASSES, ConformanceClass, validate_third_p
 
 if TYPE_CHECKING:
     from geonexus_core.geocard.model import GeoCard
-
     from geonexus_core.geomcp.models import ExecuteParams
 
     from .server import GeoMCPServer

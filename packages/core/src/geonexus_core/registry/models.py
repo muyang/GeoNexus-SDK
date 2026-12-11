@@ -9,12 +9,17 @@ from pydantic import BaseModel, Field
 
 from ..geocard.model import GeoCard
 from ..geocard.validator import ContractResult
-
+from .vocab import (  # explicit re-export: part of this module's public surface
+    REVIEW_STATUSES as REVIEW_STATUSES,
+)
 from .vocab import (
-    REVIEW_STATUSES,
-    STATUS_APPROVED,
-    STATUS_PENDING,
-    STATUS_REJECTED,
+    STATUS_APPROVED as STATUS_APPROVED,
+)
+from .vocab import (
+    STATUS_PENDING as STATUS_PENDING,
+)
+from .vocab import (
+    STATUS_REJECTED as STATUS_REJECTED,
 )
 
 

@@ -1,11 +1,56 @@
 """Compatibility shim — the implementation lives in ``geonexus_core.geocard.builder``.
 
-Existing imports (``from geonexus.geocard.builder import X``) keep resolving to the
-same objects, including private helpers; the full SDK imports the core package
-directly.
+Existing imports (``from geonexus.geocard.builder import X``) keep resolving to the same
+objects; the full SDK imports the core package directly. The names are
+listed explicitly (not copied at runtime) so type checkers can see them.
 """
 
-from geonexus_core.geocard import builder as _impl
+from geonexus_core.geocard.builder import (  # noqa: F401
+    AccessSection,
+    Any,
+    Band,
+    Capability,
+    ComplianceSection,
+    ComponentRef,
+    CompositionSection,
+    GeoCard,
+    GeoCardBuilder,
+    InterfaceSection,
+    IOField,
+    LicenseField,
+    ParamSpec,
+    ParamsSection,
+    ProvenanceSection,
+    RecipeRefSection,
+    RenderingSection,
+    RuntimeSection,
+    SpatialSection,
+    TemporalSection,
+    TrustSection,
+    annotations,
+)
 
-globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})
-del _impl
+__all__ = [
+    "AccessSection",
+    "Any",
+    "Band",
+    "Capability",
+    "ComplianceSection",
+    "ComponentRef",
+    "CompositionSection",
+    "GeoCard",
+    "GeoCardBuilder",
+    "IOField",
+    "InterfaceSection",
+    "LicenseField",
+    "ParamSpec",
+    "ParamsSection",
+    "ProvenanceSection",
+    "RecipeRefSection",
+    "RenderingSection",
+    "RuntimeSection",
+    "SpatialSection",
+    "TemporalSection",
+    "TrustSection",
+    "annotations",
+]

@@ -1,11 +1,82 @@
 """Compatibility shim — the implementation lives in ``geonexus_core.geomcp.protocol``.
 
-Existing imports (``from geonexus.geomcp.protocol import X``) keep resolving to the
-same objects, including private helpers; the full SDK imports the core package
-directly.
+Existing imports (``from geonexus.geomcp.protocol import X``) keep resolving to the same
+objects; the full SDK imports the core package directly. The names are
+listed explicitly (not copied at runtime) so type checkers can see them.
 """
 
-from geonexus_core.geomcp import protocol as _impl
+from geonexus_core.geomcp.protocol import (  # noqa: F401
+    AUTHORIZATION_REQUIRED,
+    CONTRACT_BINDING_REJECTED,
+    CONTRACT_NOT_SATISFIED,
+    EXECUTION_FAILED,
+    FEDERATION_UNRESOLVED,
+    GEOCARD_NOT_FOUND,
+    IDEMPOTENCY_CONFLICT,
+    INTERNAL_ERROR,
+    INVALID_ARGUMENT,
+    INVALID_PARAMS,
+    INVALID_REQUEST,
+    INVOCATION_PENDING,
+    METHOD_NOT_FOUND,
+    METHODS,
+    PARSE_ERROR,
+    PUSHDOWN_UNRESOLVED,
+    QUOTA_EXCEEDED,
+    RECIPE_NOT_FOUND,
+    RECIPE_PARAM_INVALID,
+    SKILL_NOT_FOUND,
+    WRITE_METHODS,
+    Any,
+    Callable,
+    GeoMCPDispatcher,
+    GeoMCPProtocolError,
+    GeoMCPRequest,
+    Handler,
+    annotations,
+    build_request,
+    build_response,
+    logger,
+    logging,
+    make_request_id,
+    parse_request,
+    uuid,
+)
 
-globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})
-del _impl
+__all__ = [
+    "AUTHORIZATION_REQUIRED",
+    "Any",
+    "CONTRACT_BINDING_REJECTED",
+    "CONTRACT_NOT_SATISFIED",
+    "Callable",
+    "EXECUTION_FAILED",
+    "FEDERATION_UNRESOLVED",
+    "GEOCARD_NOT_FOUND",
+    "GeoMCPDispatcher",
+    "GeoMCPProtocolError",
+    "GeoMCPRequest",
+    "Handler",
+    "IDEMPOTENCY_CONFLICT",
+    "INTERNAL_ERROR",
+    "INVALID_ARGUMENT",
+    "INVALID_PARAMS",
+    "INVALID_REQUEST",
+    "INVOCATION_PENDING",
+    "METHODS",
+    "METHOD_NOT_FOUND",
+    "PARSE_ERROR",
+    "PUSHDOWN_UNRESOLVED",
+    "QUOTA_EXCEEDED",
+    "RECIPE_NOT_FOUND",
+    "RECIPE_PARAM_INVALID",
+    "SKILL_NOT_FOUND",
+    "WRITE_METHODS",
+    "annotations",
+    "build_request",
+    "build_response",
+    "logger",
+    "logging",
+    "make_request_id",
+    "parse_request",
+    "uuid",
+]

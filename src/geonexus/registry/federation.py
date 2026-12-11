@@ -20,7 +20,6 @@ import logging
 from typing import Any
 
 from geonexus_core.registry.client import RegistryClient, RegistryClientError
-
 from geonexus_core.registry.models import RegistryEntry, SkillEntry
 
 from .store import RegistryEntryConflict, SkillEntryConflict

@@ -7,7 +7,13 @@ import json
 import pytest
 import yaml
 
-from geonexus_core.geocard import GeoCardBuilder, load_geocard, load_geocard_dict, validate_card_schema
+from geonexus_core.geocard import (
+    GeoCardBuilder,
+    GeoCardValidationError,
+    load_geocard,
+    load_geocard_dict,
+    validate_card_schema,
+)
 
 
 def test_minimal_card_is_valid(minimal_card):
@@ -92,7 +98,7 @@ def test_loader_rejects_invalid_card(tmp_path, minimal_card):
     minimal_card["type"] = "spaceship"
     path = tmp_path / "bad.json"
     path.write_text(json.dumps(minimal_card))
-    with pytest.raises(Exception):
+    with pytest.raises(GeoCardValidationError):
         load_geocard(path)
 
 

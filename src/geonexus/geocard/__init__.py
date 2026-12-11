@@ -37,6 +37,7 @@ from geonexus_core.geocard.validator import (
     SchemaReport,
     validate_card_schema,
 )
+
 from .visibility import (
     DEFAULT_VISIBILITY,
     GATING_ROLES,

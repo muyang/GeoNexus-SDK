@@ -10,11 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..geomcp.extensions import ExecutionState, GeoMCPExtension
 from geonexus_core.geomcp.models import ExecuteParams
-
 from geonexus_core.geomcp.protocol import CONTRACT_BINDING_REJECTED, GeoMCPProtocolError
 
+from ..geomcp.extensions import ExecutionState, GeoMCPExtension
 
 
 class ContractBindingExtension(GeoMCPExtension):

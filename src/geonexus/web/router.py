@@ -30,16 +30,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from geonexus_core.geomcp.client import GeoMCPClient
+from geonexus_core.registry.client import RegistryClient
+
 from ..agent.llm_planner import (
     LLMConfig,
     plan_from_text_with_registry,
 )
 from ..agent.planner import GeoAgentPlanner
 from ..agent.reflective import PlanReflector, ReflectiveExecutor, evaluate_plan
-from geonexus_core.geomcp.client import GeoMCPClient
-
-from geonexus_core.registry.client import RegistryClient
-
 from .auth import BearerAuth, JWTConfig, create_token
 from .tasks import (
     CANCELLED,

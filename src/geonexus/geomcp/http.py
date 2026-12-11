@@ -15,7 +15,12 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from geonexus_core.geomcp.protocol import AUTHORIZATION_REQUIRED, INVALID_PARAMS, QUOTA_EXCEEDED, GeoMCPProtocolError
+from geonexus_core.geomcp.protocol import (
+    AUTHORIZATION_REQUIRED,
+    INVALID_PARAMS,
+    QUOTA_EXCEEDED,
+    GeoMCPProtocolError,
+)
 
 from .security import (
     client_host,

@@ -9,7 +9,6 @@ The implementation of the core layers lives in ``geonexus_core``; this package
 adds the full SDK's own modules and re-exports both."""
 
 from geonexus_core.registry.client import RegistryClient, RegistryClientError
-from .federation import RegistryFederator
 from geonexus_core.registry.models import (
     REVIEW_STATUSES,
     STATUS_APPROVED,
@@ -20,6 +19,8 @@ from geonexus_core.registry.models import (
     SkillDescriptor,
     SkillEntry,
 )
+
+from .federation import RegistryFederator
 from .server import RegistryServer
 from .store import RegistryStore
 

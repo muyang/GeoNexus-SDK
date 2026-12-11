@@ -14,12 +14,11 @@ from typing import Any
 
 import httpx
 
-from ..gaag import GAAGContract, GAAGRegistry
-from ..gaag.embed import embed_text
 from geonexus_core.geocard.builder import GeoCardBuilder
-
 from geonexus_core.geocard.model import GeoCard
 
+from ..gaag import GAAGContract, GAAGRegistry
+from ..gaag.embed import embed_text
 
 logger = logging.getLogger(__name__)
 

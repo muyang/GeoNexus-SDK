@@ -7,14 +7,16 @@ of the node that owns each asset. Data itself never moves to the registry
 
 from .client import RegistryClient, RegistryClientError
 from .models import (
-    REVIEW_STATUSES,
-    STATUS_APPROVED,
-    STATUS_PENDING,
-    STATUS_REJECTED,
     RegistryEntry,
     RegistrySearchResult,
     SkillDescriptor,
     SkillEntry,
+)
+from .vocab import (
+    REVIEW_STATUSES,
+    STATUS_APPROVED,
+    STATUS_PENDING,
+    STATUS_REJECTED,
 )
 
 __all__ = [

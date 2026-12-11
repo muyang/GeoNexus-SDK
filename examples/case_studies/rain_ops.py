@@ -1,4 +1,5 @@
 """Season totals, normals, ranks, trend tests and correlations for monthly series. Standard library only."""
+
 from __future__ import annotations
 
 import csv
@@ -12,13 +13,21 @@ BASE = (1991, 2020)
 
 
 def load_monthly(path: Path, value: str = "rain_mm") -> dict[tuple[int, int], float]:
-    return {(int(r["year"]), int(r["month"])): float(r[value]) for r in csv.DictReader(path.open()) if r[value] != ""}
+    return {
+        (int(r["year"]), int(r["month"])): float(r[value])
+        for r in csv.DictReader(path.open())
+        if r[value] != ""
+    }
 
 
 def season_totals(monthly, season: str) -> dict[int, float]:
     months = SEASONS[season]
     years = sorted({y for y, _ in monthly})
-    return {y: round(sum(monthly[(y, m)] for m in months), 2) for y in years if all((y, m) in monthly for m in months)}
+    return {
+        y: round(sum(monthly[(y, m)] for m in months), 2)
+        for y in years
+        if all((y, m) in monthly for m in months)
+    }
 
 
 def normal(totals: dict[int, float], base=BASE) -> tuple[float, float]:
@@ -28,7 +37,12 @@ def normal(totals: dict[int, float], base=BASE) -> tuple[float, float]:
 
 def sen_slope(xs, ys) -> float:
     """Median of all pairwise slopes (robust to outliers)."""
-    s = sorted((ys[j] - ys[i]) / (xs[j] - xs[i]) for i in range(len(xs)) for j in range(i + 1, len(xs)) if xs[j] != xs[i])
+    s = sorted(
+        (ys[j] - ys[i]) / (xs[j] - xs[i])
+        for i in range(len(xs))
+        for j in range(i + 1, len(xs))
+        if xs[j] != xs[i]
+    )
     n = len(s)
     return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
 
@@ -44,12 +58,14 @@ def mann_kendall_p(ys) -> float:
 
 def ols_slope(xs, ys) -> float:
     mx, my = mean(xs), mean(ys)
-    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=False)) / sum(
+        (x - mx) ** 2 for x in xs
+    )
 
 
 def pearson(xs, ys) -> float:
     mx, my = mean(xs), mean(ys)
-    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=False))
     return sxy / math.sqrt(sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys))
 
 

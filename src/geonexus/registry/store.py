@@ -9,9 +9,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from geonexus_core.geocard.validator import ContractResult, ContractValidator
-
-from geonexus_core.registry.models import REVIEW_STATUSES, STATUS_APPROVED, STATUS_REJECTED, PluginEntry, RegistryEntry, RegistrySearchResult, SkillEntry
-
+from geonexus_core.registry.models import (
+    REVIEW_STATUSES,
+    STATUS_APPROVED,
+    STATUS_REJECTED,
+    PluginEntry,
+    RegistryEntry,
+    RegistrySearchResult,
+    SkillEntry,
+)
 
 
 class RegistryStoreError(Exception):

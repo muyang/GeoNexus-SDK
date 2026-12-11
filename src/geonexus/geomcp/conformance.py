@@ -1,11 +1,84 @@
 """Compatibility shim — the implementation lives in ``geonexus_core.geomcp.conformance``.
 
-Existing imports (``from geonexus.geomcp.conformance import X``) keep resolving to the
-same objects, including private helpers; the full SDK imports the core package
-directly.
+Existing imports (``from geonexus.geomcp.conformance import X``) keep resolving to the same
+objects; the full SDK imports the core package directly. The names are
+listed explicitly (not copied at runtime) so type checkers can see them.
 """
 
-from geonexus_core.geomcp import conformance as _impl
+from geonexus_core.geomcp.conformance import (  # noqa: F401
+    AUTHORIZATION_REQUIRED,
+    CONFORMANCE_CLASSES,
+    CONTRACT_BINDING_REJECTED,
+    CONTRACT_NOT_SATISFIED,
+    CORE_ERROR_CODE_RANGE,
+    EXECUTION_FAILED,
+    FEDERATION_UNRESOLVED,
+    GEOCARD_NOT_FOUND,
+    IDEMPOTENCY_CONFLICT,
+    INVALID_ARGUMENT,
+    INVOCATION_PENDING,
+    MANIFEST_VERSION,
+    PUSHDOWN_UNRESOLVED,
+    QUOTA_EXCEEDED,
+    RECIPE_NOT_FOUND,
+    RECIPE_PARAM_INVALID,
+    SKILL_NOT_FOUND,
+    STABILITY_EXPERIMENTAL,
+    STABILITY_PROVISIONAL,
+    STABILITY_STABLE,
+    TIER_CORE,
+    TIER_EXTENSION,
+    TIER_PROFILE,
+    TIERS,
+    VENDOR_ERROR_CODE_RANGE,
+    Any,
+    ConformanceClass,
+    Mapping,
+    _legacy_flags,
+    _parse,
+    annotations,
+    build_manifest,
+    conforms_to,
+    dataclass,
+    error_code_owner,
+    validate_third_party_class,
+)
 
-globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})
-del _impl
+__all__ = [
+    "AUTHORIZATION_REQUIRED",
+    "Any",
+    "CONFORMANCE_CLASSES",
+    "CONTRACT_BINDING_REJECTED",
+    "CONTRACT_NOT_SATISFIED",
+    "CORE_ERROR_CODE_RANGE",
+    "ConformanceClass",
+    "EXECUTION_FAILED",
+    "FEDERATION_UNRESOLVED",
+    "GEOCARD_NOT_FOUND",
+    "IDEMPOTENCY_CONFLICT",
+    "INVALID_ARGUMENT",
+    "INVOCATION_PENDING",
+    "MANIFEST_VERSION",
+    "Mapping",
+    "PUSHDOWN_UNRESOLVED",
+    "QUOTA_EXCEEDED",
+    "RECIPE_NOT_FOUND",
+    "RECIPE_PARAM_INVALID",
+    "SKILL_NOT_FOUND",
+    "STABILITY_EXPERIMENTAL",
+    "STABILITY_PROVISIONAL",
+    "STABILITY_STABLE",
+    "TIERS",
+    "TIER_CORE",
+    "TIER_EXTENSION",
+    "TIER_PROFILE",
+    "VENDOR_ERROR_CODE_RANGE",
+    "_legacy_flags",
+    "_parse",
+    "annotations",
+    "build_manifest",
+    "conforms_to",
+    "dataclass",
+    "error_code_owner",
+    "validate_third_party_class",
+]

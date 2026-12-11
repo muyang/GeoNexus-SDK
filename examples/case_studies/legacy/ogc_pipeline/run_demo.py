@@ -26,7 +26,11 @@ while not (REPO_ROOT / "pyproject.toml").exists():
     REPO_ROOT = REPO_ROOT.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from examples.case_studies.legacy.ogc_process.run_demo import _build_mock_ogc_app, _start_server  # noqa: E402
+from examples.case_studies.legacy.ogc_process.run_demo import (  # noqa: E402
+    _build_mock_ogc_app,
+    _start_server,
+)
+
 from geonexus.adapters import register_ogc_process_skill  # noqa: E402
 from geonexus.agent import Goal, GoalStep, run_goal  # noqa: E402
 from geonexus.geocard import GeoCardBuilder  # noqa: E402

@@ -1,10 +1,32 @@
 """Compatibility shim — the implementation lives in ``geonexus_core.planning``.
 
 Existing imports (``from geonexus.planning import X``) keep resolving to the same
-objects; the full SDK imports the core package directly.
+objects; the full SDK imports the core package directly. The names are
+listed explicitly (not copied at runtime) so type checkers can see them.
 """
 
-import geonexus_core.planning as _impl
+from geonexus_core.planning import (  # noqa: F401
+    BaseModel,
+    ConfigDict,
+    Field,
+    Literal,
+    PlanningProfile,
+    Role,
+    TaskSpec,
+    annotations,
+    check_role,
+    profile_of,
+)
 
-globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})
-del _impl
+__all__ = [
+    "BaseModel",
+    "ConfigDict",
+    "Field",
+    "Literal",
+    "PlanningProfile",
+    "Role",
+    "TaskSpec",
+    "annotations",
+    "check_role",
+    "profile_of",
+]

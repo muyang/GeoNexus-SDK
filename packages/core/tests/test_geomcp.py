@@ -95,7 +95,7 @@ def test_transport_failure_is_wrapped():
         client.health()
 
 
-def _ok(request) -> "object":
+def _ok(request) -> object:
     import httpx
 
     body = json.loads(request.content)

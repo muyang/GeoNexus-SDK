@@ -1,11 +1,68 @@
 """Compatibility shim — the implementation lives in ``geonexus_core.geocard.validator``.
 
-Existing imports (``from geonexus.geocard.validator import X``) keep resolving to the
-same objects, including private helpers; the full SDK imports the core package
-directly.
+Existing imports (``from geonexus.geocard.validator import X``) keep resolving to the same
+objects; the full SDK imports the core package directly. The names are
+listed explicitly (not copied at runtime) so type checkers can see them.
 """
 
-from geonexus_core.geocard import validator as _impl
+from geonexus_core.geocard.validator import (  # noqa: F401
+    _REPO_SCHEMA_PATH,
+    Any,
+    ContractResult,
+    ContractValidator,
+    GeoCard,
+    GeoCardError,
+    Path,
+    SchemaReport,
+    _bbox_overlap,
+    _crs_equivalent,
+    _normalise_crs,
+    _parse_datetime,
+    _reproject_bbox,
+    _resolve_schema_path,
+    annotations,
+    dataclass,
+    date,
+    datetime,
+    field,
+    json,
+    jsonschema,
+    load_schema,
+    logger,
+    logging,
+    os,
+    time,
+    timezone,
+    validate_card_schema,
+)
 
-globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})
-del _impl
+__all__ = [
+    "Any",
+    "ContractResult",
+    "ContractValidator",
+    "GeoCard",
+    "GeoCardError",
+    "Path",
+    "SchemaReport",
+    "_REPO_SCHEMA_PATH",
+    "_bbox_overlap",
+    "_crs_equivalent",
+    "_normalise_crs",
+    "_parse_datetime",
+    "_reproject_bbox",
+    "_resolve_schema_path",
+    "annotations",
+    "dataclass",
+    "date",
+    "datetime",
+    "field",
+    "json",
+    "jsonschema",
+    "load_schema",
+    "logger",
+    "logging",
+    "os",
+    "time",
+    "timezone",
+    "validate_card_schema",
+]

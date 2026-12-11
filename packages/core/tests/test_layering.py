@@ -49,8 +49,9 @@ def test_core_imports_without_the_full_sdk() -> None:
 
 
 def test_core_declares_no_full_sdk_dependency() -> None:
-    import tomllib
     from pathlib import Path
+
+    import tomllib
 
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
     data = tomllib.loads(pyproject.read_text())

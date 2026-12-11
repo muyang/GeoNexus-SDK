@@ -6,8 +6,9 @@ from the same commit; a mismatch means one of them was versioned by hand.
 
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 import geonexus
 import geonexus_core

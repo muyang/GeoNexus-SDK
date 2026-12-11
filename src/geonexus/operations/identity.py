@@ -11,7 +11,6 @@ from typing import Any
 
 from geonexus_core.geomcp.protocol import GeoMCPProtocolError
 
-
 AUTH_REQUIRED = 2011
 
 
