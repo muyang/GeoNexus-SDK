@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" width="760" height="340" role="img" aria-labelledby="t d" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title id="t">The 2023 short rains were the third-wettest since 1981</title>
+<desc id="d">October-December rainfall, CHIRPS v3.0 area mean over 37.5-40.5E, 3.5S-0.5N, 1981-2024. Bars per season; dashed line at the 1991-2020 normal of 324.6 mm. Wettest: 1997 (804 mm), 2019 (712 mm), 2023 (673 mm).</desc>
+<rect width="760" height="340" fill="#ffffff"/>
+<text x="52" y="22" font-size="15" font-weight="600" fill="#1f2328">The 2023 short rains were the third-wettest since 1981</text>
+<text x="52" y="40" font-size="12" fill="#59636e">October–December rainfall (mm), semi-arid eastern Kenya, CHIRPS v3.0, 1981–2024</text>
+<line x1="52" x2="664" y1="300.0" y2="300.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="46" y="304.0" font-size="11" fill="#59636e" text-anchor="end">0</text>
+<line x1="52" x2="664" y1="245.8" y2="245.8" stroke="#e6e8eb" stroke-width="1"/>
+<text x="46" y="249.8" font-size="11" fill="#59636e" text-anchor="end">200</text>
+<line x1="52" x2="664" y1="191.6" y2="191.6" stroke="#e6e8eb" stroke-width="1"/>
+<text x="46" y="195.6" font-size="11" fill="#59636e" text-anchor="end">400</text>
+<line x1="52" x2="664" y1="137.3" y2="137.3" stroke="#e6e8eb" stroke-width="1"/>
+<text x="46" y="141.3" font-size="11" fill="#59636e" text-anchor="end">600</text>
+<line x1="52" x2="664" y1="83.1" y2="83.1" stroke="#e6e8eb" stroke-width="1"/>
+<text x="46" y="87.1" font-size="11" fill="#59636e" text-anchor="end">800</text>
+<rect x="53.5" y="225.0" width="10.9" height="75.0" fill="#b8bcc4"><title>1981: 277 mm</title></rect>
+<rect x="67.4" y="164.2" width="10.9" height="135.8" fill="#b8bcc4"><title>1982: 501 mm</title></rect>
+<rect x="81.3" y="247.1" width="10.9" height="52.9" fill="#b8bcc4"><title>1983: 195 mm</title></rect>
+<rect x="95.2" y="178.8" width="10.9" height="121.2" fill="#b8bcc4"><title>1984: 447 mm</title></rect>
+<rect x="109.1" y="239.1" width="10.9" height="60.9" fill="#b8bcc4"><title>1985: 225 mm</title></rect>
+<text x="114.6" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">1985</text>
+<rect x="123.0" y="203.1" width="10.9" height="96.9" fill="#b8bcc4"><title>1986: 357 mm</title></rect>
+<rect x="137.0" y="264.0" width="10.9" height="36.0" fill="#b8bcc4"><title>1987: 133 mm</title></rect>
+<rect x="150.9" y="203.4" width="10.9" height="96.6" fill="#b8bcc4"><title>1988: 356 mm</title></rect>
+<rect x="164.8" y="196.4" width="10.9" height="103.6" fill="#b8bcc4"><title>1989: 382 mm</title></rect>
+<rect x="178.7" y="197.9" width="10.9" height="102.1" fill="#b8bcc4"><title>1990: 377 mm</title></rect>
+<text x="184.1" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">1990</text>
+<rect x="192.6" y="228.2" width="10.9" height="71.8" fill="#b8bcc4"><title>1991: 265 mm</title></rect>
+<rect x="206.5" y="196.8" width="10.9" height="103.2" fill="#b8bcc4"><title>1992: 381 mm</title></rect>
+<rect x="220.4" y="223.7" width="10.9" height="76.3" fill="#b8bcc4"><title>1993: 281 mm</title></rect>
+<rect x="234.3" y="167.4" width="10.9" height="132.6" fill="#b8bcc4"><title>1994: 489 mm</title></rect>
+<rect x="248.2" y="228.5" width="10.9" height="71.5" fill="#b8bcc4"><title>1995: 264 mm</title></rect>
+<text x="253.7" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">1995</text>
+<rect x="262.1" y="239.0" width="10.9" height="61.0" fill="#b8bcc4"><title>1996: 225 mm</title></rect>
+<rect x="276.0" y="81.9" width="10.9" height="218.1" fill="#b8bcc4"><title>1997: 804 mm</title></rect>
+<text x="281.5" y="76.9" font-size="11" fill="#1f2328" text-anchor="middle">1997 · 804</text>
+<rect x="290.0" y="257.7" width="10.9" height="42.3" fill="#b8bcc4"><title>1998: 156 mm</title></rect>
+<rect x="303.9" y="215.2" width="10.9" height="84.8" fill="#b8bcc4"><title>1999: 313 mm</title></rect>
+<rect x="317.8" y="224.0" width="10.9" height="76.0" fill="#b8bcc4"><title>2000: 280 mm</title></rect>
+<text x="323.2" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">2000</text>
+<rect x="331.7" y="219.5" width="10.9" height="80.5" fill="#b8bcc4"><title>2001: 297 mm</title></rect>
+<rect x="345.6" y="199.7" width="10.9" height="100.3" fill="#b8bcc4"><title>2002: 370 mm</title></rect>
+<rect x="359.5" y="228.4" width="10.9" height="71.6" fill="#b8bcc4"><title>2003: 264 mm</title></rect>
+<rect x="373.4" y="224.0" width="10.9" height="76.0" fill="#b8bcc4"><title>2004: 280 mm</title></rect>
+<rect x="387.3" y="263.5" width="10.9" height="36.5" fill="#b8bcc4"><title>2005: 134 mm</title></rect>
+<text x="392.8" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">2005</text>
+<rect x="401.2" y="133.6" width="10.9" height="166.4" fill="#b8bcc4"><title>2006: 614 mm</title></rect>
+<rect x="415.1" y="231.7" width="10.9" height="68.3" fill="#b8bcc4"><title>2007: 252 mm</title></rect>
+<rect x="429.0" y="244.6" width="10.9" height="55.4" fill="#b8bcc4"><title>2008: 204 mm</title></rect>
+<rect x="443.0" y="207.1" width="10.9" height="92.9" fill="#b8bcc4"><title>2009: 343 mm</title></rect>
+<rect x="456.9" y="249.6" width="10.9" height="50.4" fill="#b8bcc4"><title>2010: 186 mm</title></rect>
+<text x="462.3" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">2010</text>
+<rect x="470.8" y="199.2" width="10.9" height="100.8" fill="#b8bcc4"><title>2011: 372 mm</title></rect>
+<rect x="484.7" y="212.3" width="10.9" height="87.7" fill="#b8bcc4"><title>2012: 323 mm</title></rect>
+<rect x="498.6" y="233.7" width="10.9" height="66.3" fill="#b8bcc4"><title>2013: 244 mm</title></rect>
+<rect x="512.5" y="227.9" width="10.9" height="72.1" fill="#b8bcc4"><title>2014: 266 mm</title></rect>
+<rect x="526.4" y="190.8" width="10.9" height="109.2" fill="#b8bcc4"><title>2015: 403 mm</title></rect>
+<text x="531.9" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">2015</text>
+<rect x="540.3" y="241.6" width="10.9" height="58.4" fill="#b8bcc4"><title>2016: 215 mm</title></rect>
+<rect x="554.2" y="238.8" width="10.9" height="61.2" fill="#b8bcc4"><title>2017: 226 mm</title></rect>
+<rect x="568.1" y="231.9" width="10.9" height="68.1" fill="#b8bcc4"><title>2018: 251 mm</title></rect>
+<rect x="582.0" y="107.1" width="10.9" height="192.9" fill="#b8bcc4"><title>2019: 712 mm</title></rect>
+<text x="587.5" y="102.1" font-size="11" fill="#1f2328" text-anchor="middle">2019 · 712</text>
+<rect x="596.0" y="212.5" width="10.9" height="87.5" fill="#b8bcc4"><title>2020: 323 mm</title></rect>
+<text x="601.4" y="316.0" font-size="11" fill="#59636e" text-anchor="middle">2020</text>
+<rect x="609.9" y="195.3" width="10.9" height="104.7" fill="#b8bcc4"><title>2021: 386 mm</title></rect>
+<rect x="623.8" y="241.1" width="10.9" height="58.9" fill="#b8bcc4"><title>2022: 217 mm</title></rect>
+<rect x="637.7" y="117.7" width="10.9" height="182.3" fill="#d9480f"><title>2023: 673 mm</title></rect>
+<text x="643.1" y="112.7" font-size="11" fill="#d9480f" text-anchor="middle">2023 · 673</text>
+<rect x="651.6" y="203.9" width="10.9" height="96.1" fill="#b8bcc4"><title>2024: 354 mm</title></rect>
+<line x1="52" x2="664" y1="212.0" y2="212.0" stroke="#1f2328" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="670" y="209.0" font-size="11" fill="#1f2328">normal 325 mm</text>
+<text x="670" y="223.0" font-size="11" fill="#59636e">1991–2020</text>
+<line x1="52" x2="664" y1="300.0" y2="300.0" stroke="#59636e" stroke-width="1"/>
+</svg>

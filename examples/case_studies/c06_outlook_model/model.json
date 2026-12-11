@@ -1,0 +1,21 @@
+{
+  "model": "short-rains-outlook",
+  "version": "1.0.0",
+  "target": "Oct-Dec rainfall total, mm, area mean over 37.5-40.5E, 3.5S-0.5N (CHIRPS v3)",
+  "predictor": "ONI for Jul-Aug-Sep, deg C (ERSST v5, 1991-2020 base)",
+  "trained_on": "1981-2024",
+  "n": 44,
+  "intercept_mm": 334.32,
+  "slope_mm_per_c": 90.3,
+  "residual_sd_mm": 129.5,
+  "normal_1991_2020_mm": 324.61,
+  "tercile_bounds_mm": [
+    251.83,
+    322.64
+  ],
+  "skill": {
+    "r_in_sample": 0.471,
+    "r_leave_one_out": 0.341,
+    "rmse_leave_one_out_mm": 137.9
+  }
+}

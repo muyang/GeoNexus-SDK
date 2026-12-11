@@ -1,0 +1,45 @@
+recipe_version: "1.0"
+id: recipe://geonexus-cases/short-rains-outlook@1.0.0
+name: Short-rains outlook for semi-arid eastern Kenya
+description: >
+  ENSO index (node "enso") -> rainfall outlook model -> analyst brief (node "ke-outlook").
+  The outlook is issued from the Jul-Sep ONI for the Oct-Dec season of the same year.
+license: Apache-2.0
+tags: [enso, kenya, seasonal-outlook]
+params:
+  - name: year
+    type: integer
+    required: true
+    minimum: 1981
+    maximum: 2025
+    target: s1.params.year
+    description: Year of the Oct-Dec season. ONI for Jul-Sep of that year must exist (1950-2025 on the enso node).
+  - name: region
+    type: string
+    scope: fixed
+    default: semi-arid eastern Kenya
+    description: The model was trained for one area only; changing the name would not change the model.
+requires: [skill.oni-season, model.outlook-inproc, skill.outlook-brief]
+steps:
+  - id: s1
+    kind: skill
+    uses: skill.oni-season
+    params: {year: "${params.year}", season: JAS}
+    outputs: {oni_c: "ONI for Jul-Aug-Sep (deg C)"}
+  - id: s2
+    kind: model
+    uses: model.outlook-inproc
+    depends_on: [s1]
+    inputs: {oni_jas: step://s1/oni_c}
+    outputs: {outlook: "expected Oct-Dec rainfall with its interval and tercile probabilities"}
+  - id: s3
+    kind: skill
+    uses: skill.outlook-brief
+    depends_on: [s1, s2]
+    params: {region: "${params.region}", year: "${params.year}"}
+    inputs: {oni_jas: step://s1/oni_c, outlook: step://s2/outlook}
+    outputs: {markdown: "the brief"}
+entrypoint: s1
+outputs:
+  - {name: outlook, from: s2.outlook, role: data}
+  - {name: brief, from: s3.markdown, role: knowledge, media_type: text/markdown}
