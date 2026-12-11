@@ -21,7 +21,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install both distributions (monorepo: core first)
+      - name: Install both distributions - core first, then the full SDK
         run: |
           pip install -e packages/core
           pip install -e ".[dev,all]"
@@ -67,8 +67,4 @@ jobs:
       - name: Verify both wheels install and agree on the version
         run: |
           pip install dist/*.whl packages/core/dist/*.whl
-          python - <<'EOF'
-          import geonexus, geonexus_core
-          assert geonexus.__version__ == geonexus_core.__version__, (geonexus.__version__, geonexus_core.__version__)
-          print("geonexus", geonexus.__version__, "| geonexus_core", geonexus_core.__version__)
-          EOF
+          python -c "import geonexus, geonexus_core; assert geonexus.__version__ == geonexus_core.__version__, (geonexus.__version__, geonexus_core.__version__); print('geonexus', geonexus.__version__, '| geonexus_core', geonexus_core.__version__)"
