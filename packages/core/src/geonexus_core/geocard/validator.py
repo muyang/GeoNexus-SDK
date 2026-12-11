@@ -110,6 +110,10 @@ class ContractResult:
 def _parse_datetime(value: str) -> datetime:
     """Parse an ISO-8601 date or datetime into a datetime object."""
     text = value.strip()
+    # `datetime.fromisoformat` only learned the "Z" suffix in Python 3.11; the
+    # SDK still supports 3.10, so normalise it before parsing.
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
     try:
         parsed = datetime.fromisoformat(text)
         # Dates and timezone-free timestamps use UTC for contract comparisons.

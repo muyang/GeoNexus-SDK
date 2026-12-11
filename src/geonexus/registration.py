@@ -379,7 +379,7 @@ class ServiceState:
 
     def fresh(self, now: datetime | None = None) -> bool:
         try:
-            expiry = datetime.fromisoformat(self.expires_at)
+            expiry = datetime.fromisoformat(self.expires_at.replace("Z", "+00:00"))
             return (
                 self.status == "available"
                 and expiry.tzinfo is not None
