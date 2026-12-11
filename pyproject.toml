@@ -126,6 +126,14 @@ no_implicit_optional = true
 exclude = ["examples/"]
 
 [[tool.mypy.overrides]]
+# Demos are not part of the typed API surface (see `exclude` above), but mypy
+# still follows the imports `cli.py` makes into them. Their numbers depend on
+# the installed numpy, whose stubs type `ndarray` differently across Python
+# versions — not something to pin in a demo.
+module = ["examples.*"]
+ignore_errors = true
+
+[[tool.mypy.overrides]]
 module = ["rasterio", "rasterio.*"]
 ignore_missing_imports = true
 
