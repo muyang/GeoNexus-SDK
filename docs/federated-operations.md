@@ -22,7 +22,7 @@ the SDK (`planning`, `agent_contracts`); this consolidates the existing contract
 
 Install the SDK with `server` and (for official MCP) `mcp` extras. Create a resource-node
 Factory manifest with the existing `geonode-factory` commands. Create `node-policy.json`
-from `examples/operations/node-policy.example.json`, then set the referenced secret
+from `examples/case_studies/legacy/operations/node-policy.example.json`, then set the referenced secret
 variables in the node host's environment. No secret belongs in JSON, GeoCard or Git.
 
 ```sh
@@ -92,7 +92,7 @@ execution failed/reconciled; it does not invent a successful result.
 ## Evidence operations service
 
 `geonode-ops --config ops.json --host 127.0.0.1 --port 8791` runs the reference service.
-An example is in `examples/operations/operations.example.json`. Generate Ed25519 private
+An example is in `examples/case_studies/legacy/operations/operations.example.json`. Generate Ed25519 private
 keys locally, keep PEM files out of Git, and enroll organizations/public keys through a
 trusted host process. A self-declared organization is insufficient for independence.
 `LeaseReporter(ledger, registry_url=..., node_id=..., api_key=..., manifest_digest=callback,

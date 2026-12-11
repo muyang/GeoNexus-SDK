@@ -16,7 +16,7 @@ from geonexus.geocard import GeoCard, GeoCardBuilder
 from geonexus.geonode import GeoNode
 
 REPO = Path(__file__).resolve().parents[2]
-RECIPE = REPO / "examples" / "sdg_15_3_1" / "recipe.yaml"
+RECIPE = REPO / "examples" / "case_studies" / "legacy" / "sdg_15_3_1" / "recipe.yaml"
 
 
 def _ndvi_handler(params: dict[str, Any], context: Any) -> dict[str, Any]:

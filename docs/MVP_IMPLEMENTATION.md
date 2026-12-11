@@ -15,7 +15,7 @@ Status and details of the GeoNexus Reference Stack MVP.
 | Local GeoNode | `src/geonexus/geonode/{node,registry,runtime}.py`                  | GeoCard registry, Skill registry, local runtime, thread/blocking serving. |
 | GeoSkill | `src/geonexus/geonode/skill.py`                                      | name/description/input/output schemas/handler/GeoCard; `SkillContext`. |
 | CLI | `src/geonexus/cli.py`                                                | `card validate/inspect`, `node start`, `skill list`, `demo amazon-ndvi`, `version`, `init`. |
-| Amazon NDVI demo | `examples/amazon_ndvi/{skill.py,run_demo.py,geocard.yaml,README.md}` | Synthetic red/NIR scenes, NDVI + change GeoTIFFs, stats, full HTTP loop, contract-gate demonstration. |
+| Amazon NDVI demo | `examples/case_studies/legacy/amazon_ndvi/{skill.py,run_demo.py,geocard.yaml,README.md}` | Synthetic red/NIR scenes, NDVI + change GeoTIFFs, stats, full HTTP loop, contract-gate demonstration. |
 | Examples | `examples/local_node.py`                                             | Minimal embedded node. |
 | Tests | `tests/test_{geocard,validator,geomcp,geonode}.py`                 | 15+ tests covering every acceptance criterion at unit/integration level. |
 | Docs | `README.md`, `docs/*.md`                                             | Architecture, GeoCard, GeoMCP, GeoNode, quickstart, this file. |
@@ -65,7 +65,7 @@ on it (pyproj is used for CRS comparison; rasterio is used for GeoTIFF I/O).
 | A | `cd /Users/mac/Repos/GeoNexus/mvp` | done |
 | B | `pip install -e ".[dev]"` | passed (Python 3.12 venv) |
 | C | `pytest` | **45 passed** |
-| D | `geonexus card validate examples/amazon_ndvi/geocard.yaml` | OK |
+| D | `geonexus card validate examples/case_studies/legacy/amazon_ndvi/geocard.yaml` | OK |
 | E | `geonexus node start` | starts on 127.0.0.1:8787 |
 | F | `curl http://127.0.0.1:8787/health` | `{"status":"ok",...}` |
 | G | `curl http://127.0.0.1:8787/capabilities` | protocol surface JSON |

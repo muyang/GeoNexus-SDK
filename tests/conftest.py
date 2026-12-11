@@ -1,7 +1,7 @@
 """Shared pytest configuration.
 
 Makes the repository root importable so tests can import the bundled
-examples (``examples.amazon_ndvi.skill``).
+examples (``examples.case_studies.legacy.amazon_ndvi.skill``).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ def _run_from_package_root():
     """Chdir to the package root for the whole session.
 
     Some tests reference bundled fixtures via relative paths (for example
-    ``examples/amazon_ndvi/geocard.yaml``). CI supplies that working directory
+    ``examples/case_studies/legacy/amazon_ndvi/geocard.yaml``). CI supplies that working directory
     via ``working-directory: core``; doing it here as well means running
     ``pytest`` from the repository root gives the same result instead of
     spurious "file not found" failures.

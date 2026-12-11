@@ -30,10 +30,10 @@ request/response, node registry, NDVI skill).
 ## 3. Validate the demo GeoCard (30 s)
 
 ```bash
-.venv/bin/geonexus card validate examples/amazon_ndvi/geocard.yaml
+.venv/bin/geonexus card validate examples/case_studies/legacy/amazon_ndvi/geocard.yaml
 ```
 
-Expected output: `OK: examples/amazon_ndvi/geocard.yaml` followed by a
+Expected output: `OK: examples/case_studies/legacy/amazon_ndvi/geocard.yaml` followed by a
 summary line.
 
 ## 4. Run the Amazon NDVI demo (≈1-2 min)
@@ -44,7 +44,7 @@ summary line.
 
 What happens (all rasters are **SYNTHETIC** — never real satellite data):
 
-1. loads and validates `examples/amazon_ndvi/geocard.yaml`
+1. loads and validates `examples/case_studies/legacy/amazon_ndvi/geocard.yaml`
 2. builds and registers the `ndvi-analysis` GeoSkill
 3. starts a Local GeoNode (GeoMCP server) on `127.0.0.1:8787`
 4. runs contract validation against the request
@@ -64,7 +64,7 @@ What happens (all rasters are **SYNTHETIC** — never real satellite data):
 Starts a shared **GeoCard Registry** (`127.0.0.1:8790`) and a **data node**
 (`127.0.0.1:8787`), advertises the demo card, performs a contract-gated
 registry search, then executes the NDVI skill **on the data node** via
-pushdown. Outputs land in `examples/federated/output/`.
+pushdown. Outputs land in `examples/case_studies/legacy/federated/output/`.
 
 You can drive the pieces manually too:
 
@@ -102,8 +102,8 @@ curl -X POST http://127.0.0.1:8787/geomcp -H 'Content-Type: application/json' -d
     "spatial": {"bbox": [-73.9, -15.0, -44.0, 5.0], "crs": "EPSG:4326"},
     "temporal": {"start": "2020-01-01", "end": "2025-01-01"},
     "params": {
-      "red": "/absolute/path/to/examples/amazon_ndvi/output/synthetic_red_2015.tif",
-      "nir": "/absolute/path/to/examples/amazon_ndvi/output/synthetic_nir_2015.tif",
+      "red": "/absolute/path/to/examples/case_studies/legacy/amazon_ndvi/output/synthetic_red_2015.tif",
+      "nir": "/absolute/path/to/examples/case_studies/legacy/amazon_ndvi/output/synthetic_nir_2015.tif",
       "output": "/absolute/path/to/out/ndvi_via_curl.tif"
     }
   }
@@ -134,7 +134,7 @@ point at.)
 
 ```bash
 .venv/bin/geonexus version
-.venv/bin/geonexus card inspect examples/amazon_ndvi/geocard.yaml
+.venv/bin/geonexus card inspect examples/case_studies/legacy/amazon_ndvi/geocard.yaml
 .venv/bin/geonexus skill list --url http://127.0.0.1:8787
 .venv/bin/geonexus registry skill list --url http://127.0.0.1:8790
 .venv/bin/geonexus init my-project
@@ -144,7 +144,7 @@ point at.)
 ## 8. Where are the outputs?
 
 ```
-examples/amazon_ndvi/output/
+examples/case_studies/legacy/amazon_ndvi/output/
 ├── synthetic_red_2015.tif     # SYNTHETIC input
 ├── synthetic_nir_2015.tif     # SYNTHETIC input
 ├── synthetic_red_2025.tif

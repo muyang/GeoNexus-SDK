@@ -22,7 +22,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+REPO_ROOT = Path(__file__).resolve().parent
+while not (REPO_ROOT / "pyproject.toml").exists():
+    REPO_ROOT = REPO_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 from geonexus.federation import FederatedExecutionError, FederatedGeoMCPClient  # noqa: E402
 from geonexus.geocard import GeoCardBuilder, load_geocard  # noqa: E402

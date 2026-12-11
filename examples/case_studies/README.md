@@ -69,5 +69,11 @@ geo_ops.py     area_km2, coverage (sub-cell weights), zonal_sum
 rain_ops.py    season totals, 1991-2020 normals, Sen slope, Mann-Kendall, permutation test
 data/          the extracts every case reads, build_data.py, SOURCES.md
 cNN_*/         one case each: run.py (or run.sh), helpers, out/
+legacy/        earlier scenario demos (amazon_ndvi, federated, stac, ogc, …),
+               kept runnable and moved here so `examples/` has one entry point
 run_all.py     runs the cases and checks their key results
 ```
+
+`legacy/` is not part of the numbered curriculum: those demos predate it, each is
+self-contained, and they are still executed by CI's path checks. Run one the same
+way as before, e.g. `python case_studies/legacy/amazon_ndvi/run_demo.py`.

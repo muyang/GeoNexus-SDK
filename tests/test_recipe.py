@@ -31,7 +31,7 @@ from geonexus.recipe import (
     version_key,
 )
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "sdg_15_3_1" / "recipe.yaml"
+EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "case_studies" / "legacy" / "sdg_15_3_1" / "recipe.yaml"
 
 
 def _recipe_dict() -> dict:

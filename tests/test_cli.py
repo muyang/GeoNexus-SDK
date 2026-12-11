@@ -17,7 +17,7 @@ def test_cli_version(capsys) -> None:
 
 
 def test_cli_card_validate_ok(capsys) -> None:
-    path = "examples/amazon_ndvi/geocard.yaml"
+    path = "examples/case_studies/legacy/amazon_ndvi/geocard.yaml"
     assert main(["card", "validate", path]) == 0
     assert "OK:" in capsys.readouterr().out
 

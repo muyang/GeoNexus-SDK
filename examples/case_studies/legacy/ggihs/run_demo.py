@@ -26,7 +26,10 @@ from typing import Any
 
 import httpx
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+REPO_ROOT = Path(__file__).resolve().parent
+while not (REPO_ROOT / "pyproject.toml").exists():
+    REPO_ROOT = REPO_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 from geonexus.geocard import GeoCardBuilder  # noqa: E402
 from geonexus.geonode import GeoNode, Skill  # noqa: E402

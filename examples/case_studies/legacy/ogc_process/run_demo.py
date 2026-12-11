@@ -28,7 +28,10 @@ from typing import Any
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+REPO_ROOT = Path(__file__).resolve().parent
+while not (REPO_ROOT / "pyproject.toml").exists():
+    REPO_ROOT = REPO_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 from geonexus.adapters import register_ogc_process_skill  # noqa: E402
 from geonexus.geomcp import GeoMCPClient  # noqa: E402

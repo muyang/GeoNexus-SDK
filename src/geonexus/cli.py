@@ -50,12 +50,12 @@ def _find_examples_dir() -> Path | None:
 
 
 def _load_demo_module() -> Any:
-    """Import ``examples.amazon_ndvi.skill`` so the CLI can run the demo."""
+    """Import ``examples.case_studies.legacy.amazon_ndvi.skill`` so the CLI can run the demo."""
     examples_dir = _find_examples_dir()
     if examples_dir is None:
         return None
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.amazon_ndvi.skill as demo_skill  # noqa: PLC0415
+    import examples.case_studies.legacy.amazon_ndvi.skill as demo_skill  # noqa: PLC0415
 
     return demo_skill
 
@@ -718,7 +718,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.amazon_ndvi.run_demo as demo
+    import examples.case_studies.legacy.amazon_ndvi.run_demo as demo
 
     demo.run(output_dir=args.output, port=args.port, use_server=not args.no_server)
     return 0
@@ -1212,7 +1212,7 @@ def cmd_demo_federated(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.federated.run_demo as federated
+    import examples.case_studies.legacy.federated.run_demo as federated
 
     federated.run(
         registry_port=args.registry_port,
@@ -1232,7 +1232,7 @@ def cmd_demo_stac_real(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.stac_real.run_demo as stac_real
+    import examples.case_studies.legacy.stac_real.run_demo as stac_real
 
     stac_real.run(output_dir=args.output, item_url=args.item)
     return 0
@@ -1416,7 +1416,7 @@ def cmd_demo_agent(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.agent.run_demo as agent_demo
+    import examples.case_studies.legacy.agent.run_demo as agent_demo
 
     agent_demo.run(
         registry_port=args.registry_port,
@@ -1436,7 +1436,7 @@ def cmd_demo_ogc_process(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.ogc_process.run_demo as ogc_demo
+    import examples.case_studies.legacy.ogc_process.run_demo as ogc_demo
 
     ogc_demo.run(node_port=args.node_port, remote=args.remote, process=args.process)
     return 0
@@ -1588,7 +1588,7 @@ def cmd_demo_ogc_coverage(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.ogc_coverage.run_demo as coverage_demo
+    import examples.case_studies.legacy.ogc_coverage.run_demo as coverage_demo
 
     coverage_demo.run(node_port=args.node_port, remote=args.remote, output=args.output)
     return 0
@@ -1604,7 +1604,7 @@ def cmd_demo_ogc_pipeline(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.ogc_pipeline.run_demo as pipeline_demo
+    import examples.case_studies.legacy.ogc_pipeline.run_demo as pipeline_demo
 
     pipeline_demo.run(registry_port=args.registry_port, node_port=args.node_port)
     return 0
@@ -1620,7 +1620,7 @@ def cmd_demo_federation_deep(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.federation_deep.run_demo as deep_demo
+    import examples.case_studies.legacy.federation_deep.run_demo as deep_demo
 
     deep_demo.run(
         registry_port=args.registry_port,
@@ -1712,7 +1712,7 @@ def cmd_demo_ggihs(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.ggihs.run_demo as ggihs_demo
+    import examples.case_studies.legacy.ggihs.run_demo as ggihs_demo
 
     ggihs_demo.run(
         registry_a_port=args.registry_a_port,
@@ -1754,7 +1754,7 @@ def cmd_demo_stac_write(args: argparse.Namespace) -> int:
         )
         return 1
     sys.path.insert(0, str(examples_dir.parent))
-    import examples.stac_write.run_demo as stac_write_demo
+    import examples.case_studies.legacy.stac_write.run_demo as stac_write_demo
 
     stac_write_demo.run(output_dir=args.output)
     return 0

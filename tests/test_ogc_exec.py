@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from examples.ogc_process.run_demo import _build_mock_ogc_app
+from examples.case_studies.legacy.ogc_process.run_demo import _build_mock_ogc_app
 from test_registry import _start_server
 
 from geonexus.adapters import OgcProcessExecutionError, OgcProcessExecutor

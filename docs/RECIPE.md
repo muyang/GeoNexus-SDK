@@ -309,10 +309,10 @@ ignores it; an implementation that does not provide it returns the JSON-RPC
 ## CLI
 
 ```bash
-geonexus recipe validate examples/sdg_15_3_1/recipe.yaml
-geonexus recipe inspect  examples/sdg_15_3_1/recipe.yaml
-geonexus recipe plan     examples/sdg_15_3_1/recipe.yaml --param year=2021 --run-id demo-1
-geonexus recipe register examples/sdg_15_3_1/recipe.yaml --catalogue recipes.json
+geonexus recipe validate examples/case_studies/legacy/sdg_15_3_1/recipe.yaml
+geonexus recipe inspect  examples/case_studies/legacy/sdg_15_3_1/recipe.yaml
+geonexus recipe plan     examples/case_studies/legacy/sdg_15_3_1/recipe.yaml --param year=2021 --run-id demo-1
+geonexus recipe register examples/case_studies/legacy/sdg_15_3_1/recipe.yaml --catalogue recipes.json
 geonexus recipe search   --catalogue recipes.json --param year --approved-only
 geonexus recipe fork     recipe://geonexus/sdg-15-3-1 --catalogue recipes.json \
                          --name sdg-15-3-1-mexico --set region=墨西哥 --fix year=2019

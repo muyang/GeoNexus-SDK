@@ -9,7 +9,7 @@ from geonexus.geocard import GeoCardBuilder
 from geonexus.geonode import GeoNode, Skill
 from geonexus.registry import RegistryServer
 
-DEMO_CARD = "examples/amazon_ndvi/geocard.yaml"
+DEMO_CARD = "examples/case_studies/legacy/amazon_ndvi/geocard.yaml"
 
 
 def _node_with_skill() -> GeoNode:

@@ -22,9 +22,12 @@ from pathlib import Path
 from typing import Any
 
 # Allow running as a plain script (``python run_demo.py``) and as a module.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+REPO_ROOT = Path(__file__).resolve().parent
+while not (REPO_ROOT / "pyproject.toml").exists():
+    REPO_ROOT = REPO_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT))
 
-from examples.amazon_ndvi import skill as ndvi_skill  # noqa: E402
+from examples.case_studies.legacy.amazon_ndvi import skill as ndvi_skill  # noqa: E402
 from geonexus import __version__  # noqa: E402
 from geonexus.geocard import ContractValidator, GeoCard, GeoCardBuilder, load_geocard  # noqa: E402
 from geonexus.geomcp import GeoMCPClient, GeoMCPClientError, GeoMCPProtocolError  # noqa: E402

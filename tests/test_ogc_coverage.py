@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from examples.ogc_coverage.run_demo import (
+from examples.case_studies.legacy.ogc_coverage.run_demo import (
     _build_mock_coverages_app,
     make_coverage_ndvi_skill,
 )

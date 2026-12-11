@@ -24,7 +24,7 @@ from geonexus.geomcp import (
 )
 from geonexus.recipe import STATUS_APPROVED, STATUS_PENDING, RecipeRegistry, load_recipe
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "sdg_15_3_1" / "recipe.yaml"
+EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "case_studies" / "legacy" / "sdg_15_3_1" / "recipe.yaml"
 ADDRESS = "recipe://geonexus/sdg-15-3-1"
 
 

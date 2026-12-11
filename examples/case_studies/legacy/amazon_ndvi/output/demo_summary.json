@@ -4,9 +4,9 @@
   "geocard": "sentinel-2-amazon",
   "skill": "ndvi-analysis",
   "outputs": {
-    "ndvi_2015": "/Users/mac/Repos/GeoNexus/mvp/examples/amazon_ndvi/output/ndvi_2015.tif",
-    "ndvi_2025": "/Users/mac/Repos/GeoNexus/mvp/examples/amazon_ndvi/output/ndvi_2025.tif",
-    "ndvi_change": "/Users/mac/Repos/GeoNexus/mvp/examples/amazon_ndvi/output/ndvi_change.tif"
+    "ndvi_2015": "/Volumes/mac/Users/mac/Repos/GeoNexus/tmp/sdk-120/examples/case_studies/legacy/amazon_ndvi/output/ndvi_2015.tif",
+    "ndvi_2025": "/Volumes/mac/Users/mac/Repos/GeoNexus/tmp/sdk-120/examples/case_studies/legacy/amazon_ndvi/output/ndvi_2025.tif",
+    "ndvi_change": "/Volumes/mac/Users/mac/Repos/GeoNexus/tmp/sdk-120/examples/case_studies/legacy/amazon_ndvi/output/ndvi_change.tif"
   },
   "stats_2015": {
     "count": 345600,

@@ -10,7 +10,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from examples.amazon_ndvi import skill as ndvi_skill  # noqa: E402
+from examples.case_studies.legacy.amazon_ndvi import skill as ndvi_skill  # noqa: E402
 
 from geonexus.metadata import inspect_raster, raster_stats, raster_to_geocard  # noqa: E402
 

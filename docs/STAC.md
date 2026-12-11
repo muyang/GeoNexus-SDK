@@ -33,7 +33,7 @@ save_stac_item(result["catalog"], "catalog.json")
 CLI:
 
 ```bash
-geonexus card export-stac examples/amazon_ndvi/geocard.yaml \
+geonexus card export-stac examples/case_studies/legacy/amazon_ndvi/geocard.yaml \
     --output item.json --collection demo
 
 # Round-trip: the exported item imports back as a valid GeoCard:

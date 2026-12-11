@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from examples.ogc_pipeline.run_demo import _local_note_handler
-from examples.ogc_process.run_demo import _build_mock_ogc_app
+from examples.case_studies.legacy.ogc_pipeline.run_demo import _local_note_handler
+from examples.case_studies.legacy.ogc_process.run_demo import _build_mock_ogc_app
 from test_registry import _start_server as _start_any
 
 from geonexus.adapters import register_ogc_process_skill

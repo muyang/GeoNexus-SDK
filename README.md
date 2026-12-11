@@ -192,7 +192,7 @@ python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
 # Validate the demo card
-.venv/bin/geonexus card validate examples/amazon_ndvi/geocard.yaml
+.venv/bin/geonexus card validate examples/case_studies/legacy/amazon_ndvi/geocard.yaml
 
 # Run the whole Amazon NDVI demo (synthetic data)
 .venv/bin/geonexus demo amazon-ndvi
@@ -290,16 +290,19 @@ GeoNexus-SDK/                     # one tree, two distributions
 │   └── cli.py                    # `geonexus` command line interface
 ├── examples/
 │   ├── local_node.py             # minimal embedded node example
-│   ├── amazon_ndvi/              # end-to-end NDVI demo (synthetic data)
-│   ├── federated/                # registry + data node + pushdown demo
-│   ├── federation_deep/          # node delegation + health-aware routing (V1.0+)
-│   ├── ggihs/                    # cross-registry health/catalog aggregation (V1.0+)
-│   ├── stac_real/                # real Sentinel-2 NDVI demo (V0.4)
-│   ├── stac_write/               # GeoCard -> STAC Item round trip (V1.0+)
-│   ├── agent/                    # pipeline DAG demo (V1.0)
-│   ├── ogc_process/              # OGC write-side bridge demo (V1.0)
-│   ├── ogc_coverage/             # OGC Coverages raster demo (V1.0)
-│   └── ogc_pipeline/             # OGC skills in GeoAgent pipelines (V1.0)
+│   ├── *_demo.py                 # admission / governance / resource examples
+│   └── case_studies/
+│       ├── c01…c16/              # the runnable curriculum (see its README)
+│       └── legacy/               # earlier scenario demos, still runnable
+│           ├── amazon_ndvi/      # end-to-end NDVI demo (synthetic data)
+│           ├── federated/        # registry + data node + pushdown demo
+│           ├── federation_deep/  # node delegation + health-aware routing
+│           ├── ggihs/            # cross-registry health/catalog aggregation
+│           ├── stac_real/        # real Sentinel-2 NDVI demo
+│           ├── stac_write/       # GeoCard -> STAC Item round trip
+│           ├── agent/            # pipeline DAG demo
+│           ├── flightway_wetland/ # full case with its own README
+│           └── ogc_*/            # OGC write-side / Coverages / pipeline demos
 ├── tests/                        # pytest suite
 └── docs/                         # architecture & component documentation
 ```

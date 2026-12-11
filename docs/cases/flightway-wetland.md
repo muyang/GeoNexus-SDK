@@ -98,7 +98,7 @@ DOI [10.1038/s41598-025-31727-2](https://doi.org/10.1038/s41598-025-31727-2)（C
 
 ## 四、复现结果（本案例跑出来的，可逐项核对）
 
-`cd core/examples/flightway_wetland && python run_case.py`：
+`cd core/examples/case_studies/legacy/flightway_wetland && python run_case.py`：
 
 | 项 | 值 | 与原文对照 |
 |---|---|---|

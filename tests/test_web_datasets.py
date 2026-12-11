@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from geonexus.registry import RegistryServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from examples.amazon_ndvi import skill as ndvi_skill  # noqa: E402
+from examples.case_studies.legacy.amazon_ndvi import skill as ndvi_skill  # noqa: E402
 
 
 def _start_registry() -> str:

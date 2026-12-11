@@ -4,7 +4,7 @@
 它给三样东西：一套字段（填什么）、一条转换流程（怎么填）、一张验收清单（填对了没有）。
 
 - 可填写的骨架：`templates/case-template/`（`case.card.yaml` + `recipe.yaml` + `README.md`）
-- 实例（候鸟—湿地专题）：`core/examples/flightway_wetland/`
+- 实例（候鸟—湿地专题）：`core/examples/case_studies/legacy/flightway_wetland/`
 - 事实台账写法：`docs/cases/flightway-wetland.md`
 - **v1.1 新增**：第七节「复现已发表研究」——数据分三层（公开结果 / 受限原始 / 我们的推断）、
   两份公开材料不一致时怎么报、用可复算的统计量证明方法真的被执行、
