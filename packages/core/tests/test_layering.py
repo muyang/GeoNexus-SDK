@@ -9,6 +9,7 @@ checked mechanically here.
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import textwrap
@@ -51,9 +52,8 @@ def test_core_imports_without_the_full_sdk() -> None:
 def test_core_declares_no_full_sdk_dependency() -> None:
     from pathlib import Path
 
-    import tomllib
-
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
-    data = tomllib.loads(pyproject.read_text())
-    deps = data["project"].get("dependencies", [])
+    text = pyproject.read_text(encoding="utf-8")
+    match = re.search(r"^dependencies\s*=\s*\[(.*?)\]", text, re.M | re.S)
+    deps = re.findall(r'"([^"]+)"', match.group(1)) if match else []
     assert not any(d.split("[")[0].strip().lower() in {"geonexus", "geonexus-sdk"} for d in deps)
