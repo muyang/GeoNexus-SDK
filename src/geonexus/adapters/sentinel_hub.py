@@ -16,8 +16,10 @@ import httpx
 
 from ..gaag import GAAGContract, GAAGRegistry
 from ..gaag.embed import embed_text
-from ..geocard.builder import GeoCardBuilder
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.builder import GeoCardBuilder
+
+from geonexus_core.geocard.model import GeoCard
+
 
 logger = logging.getLogger(__name__)
 

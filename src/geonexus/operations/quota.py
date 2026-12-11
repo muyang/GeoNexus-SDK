@@ -14,7 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from ..geomcp.protocol import GeoMCPProtocolError
+from geonexus_core.geomcp.protocol import GeoMCPProtocolError
+
 from .identity import CURRENT, WORKSPACE, InvocationContext, invocation, safe_child
 
 QUOTA_EXCEEDED = 2010

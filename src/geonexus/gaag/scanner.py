@@ -13,8 +13,10 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from ..geocard.builder import GeoCardBuilder
-from ..geocard.model import Band
+from geonexus_core.geocard.builder import GeoCardBuilder
+
+from geonexus_core.geocard.model import Band
+
 from .contract import GAAGContract, _now
 
 logger = logging.getLogger(__name__)
@@ -211,7 +213,8 @@ def scan_asset_to_contract(
             )
     # 时序范围
     if asset_type == "temporal" and meta.get("time_start"):
-        from ..geocard.model import TemporalSection
+        from geonexus_core.geocard.model import TemporalSection
+
 
         card.temporal = TemporalSection(
             start=meta["time_start"],

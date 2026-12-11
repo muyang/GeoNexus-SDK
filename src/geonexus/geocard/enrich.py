@@ -27,7 +27,8 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from .codelists import DATA_TYPES, OPERATOR_TYPES, TYPE_SCOPE
+from geonexus_core.geocard.codelists import DATA_TYPES, OPERATOR_TYPES, TYPE_SCOPE
+
 
 STANDARD = "ISO 19115-1:2014 / GeoCard 1.1"
 

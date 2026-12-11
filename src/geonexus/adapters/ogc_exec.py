@@ -18,7 +18,8 @@ from typing import Any
 
 import httpx
 
-from ..geocard.builder import GeoCardBuilder
+from geonexus_core.geocard.builder import GeoCardBuilder
+
 from .ogc import DEFAULT_TIMEOUT, fetch_ogc_process
 
 logger = logging.getLogger(__name__)

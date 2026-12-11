@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..geomcp.protocol import GeoMCPProtocolError
+from geonexus_core.geomcp.protocol import GeoMCPProtocolError
+
 
 AUTH_REQUIRED = 2011
 

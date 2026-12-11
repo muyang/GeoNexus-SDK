@@ -32,8 +32,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from .conformance import CONFORMANCE_CLASSES, ConformanceClass, validate_third_party_class
 
 if TYPE_CHECKING:
-    from ..geocard.model import GeoCard
-    from .models import ExecuteParams
+    from geonexus_core.geocard.model import GeoCard
+
+    from geonexus_core.geomcp.models import ExecuteParams
+
     from .server import GeoMCPServer
 
 logger = logging.getLogger(__name__)

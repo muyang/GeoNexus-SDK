@@ -22,14 +22,8 @@ if TYPE_CHECKING:
     from mcp.server.mcpserver import Context as MCPContext
 
 from . import __version__
-from .geomcp.models import (
-    DescribeParams,
-    ExecuteParams,
-    InvokeParams,
-    PlanParams,
-    SpatialContext,
-    TemporalContext,
-)
+from geonexus_core.geomcp.models import DescribeParams, ExecuteParams, InvokeParams, PlanParams, SpatialContext, TemporalContext
+
 from .geomcp.security import (
     client_host,
     remote_write_allowed,

@@ -34,8 +34,10 @@ from typing import Any
 
 import httpx
 
-from ..geocard.builder import GeoCardBuilder
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.builder import GeoCardBuilder
+
+from geonexus_core.geocard.model import GeoCard
+
 
 logger = logging.getLogger(__name__)
 

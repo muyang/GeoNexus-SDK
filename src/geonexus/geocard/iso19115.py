@@ -21,7 +21,8 @@ import re
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from .codelists import DATA_TYPES, OPERATOR_TYPES, TOPIC_CATEGORIES, TYPE_SCOPE
+from geonexus_core.geocard.codelists import DATA_TYPES, OPERATOR_TYPES, TOPIC_CATEGORIES, TYPE_SCOPE
+
 
 NS = {
     "mdb": "http://standards.iso.org/iso/19115/-3/mdb/2.0",

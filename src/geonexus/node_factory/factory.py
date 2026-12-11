@@ -23,7 +23,8 @@ import jsonschema
 from ..admission import NodeAnnouncement, ResourceDeclaration, ToolBinding
 from ..admission.models import digest, utcnow
 from ..geocard import GeoCard
-from ..geomcp.protocol import INVALID_PARAMS, GeoMCPProtocolError
+from geonexus_core.geomcp.protocol import INVALID_PARAMS, GeoMCPProtocolError
+
 from ..geomcp.server import GeoMCPServer
 from ..geonode import GeoNode
 from .models import Inventory, ResourceSpec

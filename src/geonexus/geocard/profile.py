@@ -21,7 +21,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .codelists import DATA_TYPES, OPERATOR_TYPES
+from geonexus_core.geocard.codelists import DATA_TYPES, OPERATOR_TYPES
+
 from .disclosure import tier_of
 
 ERROR, WARNING, INFO = "error", "warning", "info"

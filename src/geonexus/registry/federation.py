@@ -19,8 +19,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from .client import RegistryClient, RegistryClientError
-from .models import RegistryEntry, SkillEntry
+from geonexus_core.registry.client import RegistryClient, RegistryClientError
+
+from geonexus_core.registry.models import RegistryEntry, SkillEntry
+
 from .store import RegistryEntryConflict, SkillEntryConflict
 
 logger = logging.getLogger(__name__)

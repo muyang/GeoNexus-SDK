@@ -20,7 +20,8 @@ import ipaddress
 import logging
 from typing import TYPE_CHECKING, Any
 
-from .protocol import WRITE_METHODS
+from geonexus_core.geomcp.protocol import WRITE_METHODS
+
 
 if TYPE_CHECKING:
     from .server import GeoMCPServer

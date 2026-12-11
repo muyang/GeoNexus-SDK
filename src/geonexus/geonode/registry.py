@@ -9,7 +9,8 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterable
 
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.model import GeoCard
+
 from .skill import Skill
 
 

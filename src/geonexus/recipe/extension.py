@@ -10,13 +10,10 @@ import logging
 from typing import Any
 
 from ..geomcp.extensions import GeoMCPExtension
-from ..geomcp.models import DescribeParams, PlanParams
-from ..geomcp.protocol import (
-    INVALID_PARAMS,
-    RECIPE_NOT_FOUND,
-    RECIPE_PARAM_INVALID,
-    GeoMCPProtocolError,
-)
+from geonexus_core.geomcp.models import DescribeParams, PlanParams
+
+from geonexus_core.geomcp.protocol import INVALID_PARAMS, RECIPE_NOT_FOUND, RECIPE_PARAM_INVALID, GeoMCPProtocolError
+
 
 logger = logging.getLogger(__name__)
 

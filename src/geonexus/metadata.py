@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from .geocard import GeoCard, GeoCardBuilder
-from .geocard.validator import validate_card_schema
+from geonexus_core.geocard.validator import validate_card_schema
+
 
 logger = logging.getLogger(__name__)
 

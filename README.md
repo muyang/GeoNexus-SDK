@@ -1,6 +1,35 @@
 # GeoNexus-SDK
 
-## Release v1.1.4
+## Release v1.2.0
+
+**One tree, two distributions.** The contract layers — GeoCard, GeoMCP, the
+registry client, planning and delegation contracts — now live in
+`packages/core` and ship as **`geonexus-core`** (import `geonexus_core`).
+`geonexus-sdk` depends on it; the dependency only ever points that way, and
+`packages/core/tests/test_layering.py` fails if the core imports the full SDK.
+
+Why split: the TypeScript (`@geonexus/core`) and Rust (`geonexus_core`) SDKs
+implement exactly this layer. Keeping one Python package for "the protocol and
+the cards" lets all three be compared and versioned against the same surface,
+while services that only need card validation stop pulling in FastAPI, rasterio
+and the node runtime.
+
+Why *not* a separate repository: both wheels are built from this commit, so a
+contract change and every caller of it land in one commit and one release.
+There is no pin to bump, no second release to coordinate, no version skew
+between `geonexus` and `geonexus_core`.
+
+```bash
+pip install geonexus-sdk        # full SDK, pulls geonexus-core
+pip install geonexus-core       # kernel only
+pip install "geonexus-core[http]"   # kernel + HTTP transports (httpx)
+```
+
+`import geonexus.geocard` keeps working: the full SDK re-exports the core's
+types, so existing code needs no changes. The compatibility shims under
+`src/geonexus/` exist for that reason, not as a second implementation.
+
+## Previous release v1.1.4
 
 This release connects resource registration, reviewed execution and federated operations.
 It includes the resource-to-GeoNode factory and the optional owner-local operations layer:
@@ -142,11 +171,24 @@ pip install geonexus-sdk          # import package: import geonexus
 pip install "geonexus-sdk[mcp]"   # + Model Context Protocol bridge support
 ```
 
+`geonexus-sdk` depends on **`geonexus-core`**, so installing the full SDK also
+installs the kernel (import name `geonexus_core`). Install the kernel alone when
+you only need the contract layers:
+
+```bash
+pip install geonexus-core          # GeoCard + GeoMCP + registry client + contracts
+pip install "geonexus-core[http]"  # + the HTTP transports (httpx)
+```
+
+Both wheels are built from this one repository and share a version number, so
+they never drift; there is no second release to coordinate.
+
 ### Install from source (development)
 
 ```bash
-cd /Users/mac/Repos/GeoNexus/core
+cd /path/to/GeoNexus-SDK
 python3.12 -m venv .venv
+.venv/bin/pip install -e packages/core      # kernel first: the full SDK depends on it
 .venv/bin/pip install -e ".[dev]"
 
 # Validate the demo card
@@ -216,11 +258,18 @@ starting a live node and calling it with `curl`.
 ## Repository layout
 
 ```
-core/
+GeoNexus-SDK/                     # one tree, two distributions
+├── packages/core/                # distribution: geonexus-core (import: geonexus_core)
+│   └── src/geonexus_core/
+│       ├── geocard/              # model, builder, loader, validator (contract)
+│       ├── geomcp/               # protocol, models, client, conformance
+│       ├── registry/             # client + models + review vocabulary
+│       ├── planning.py           # planning contracts (profile roles, TaskSpec)
+│       └── agent_contracts.py    # delegation contracts
 ├── schemas/geocard.schema.json   # Official GeoCard JSON Schema (draft 2020-12)
-├── src/geonexus/
-│   ├── geocard/                  # model, builder, loader, validator (contract)
-│   ├── geomcp/                   # protocol, models, server, client
+├── src/geonexus/                 # distribution: geonexus-sdk (import: geonexus)
+│   ├── geocard/                  # visibility, revision, disclosure, ISO 19115
+│   ├── geomcp/                   # server, extensions, conformance, security
 │   ├── geonode/                  # node, registry, runtime, skill
 │   ├── registry/                 # shared Registry: cards+skills, persistence+auth
 │   ├── federation/               # pushdown execution (V0.3)

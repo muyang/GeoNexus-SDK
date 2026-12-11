@@ -21,7 +21,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..geocard.model import COMPONENT_ROLES, ParamSpec
+from geonexus_core.geocard.model import COMPONENT_ROLES, ParamSpec
+
 
 __all__ = [
     "RECIPE_VERSION",

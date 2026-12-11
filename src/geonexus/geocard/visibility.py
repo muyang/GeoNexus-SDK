@@ -21,7 +21,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from .model import COMPONENT_ROLES, GeoCard
+from geonexus_core.geocard.model import COMPONENT_ROLES, GeoCard
+
 
 __all__ = [
     "DEFAULT_VISIBILITY",

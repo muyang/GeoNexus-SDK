@@ -10,7 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.model import GeoCard
+
 
 # Handler contract: ``handler(params: dict, context: SkillContext) -> dict``
 Handler = Callable[[dict[str, Any], "SkillContext"], dict[str, Any]]

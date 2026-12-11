@@ -30,7 +30,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.model import GeoCard
+
 
 logger = logging.getLogger(__name__)
 

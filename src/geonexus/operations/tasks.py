@@ -3,7 +3,8 @@
 import json
 from dataclasses import asdict
 
-from ..geomcp.models import ExecuteParams
+from geonexus_core.geomcp.models import ExecuteParams
+
 from ..geotask.backend import LocalBackend
 from .identity import InvocationContext, invocation
 from .quota import fingerprint

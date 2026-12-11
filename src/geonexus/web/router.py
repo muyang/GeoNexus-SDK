@@ -36,8 +36,10 @@ from ..agent.llm_planner import (
 )
 from ..agent.planner import GeoAgentPlanner
 from ..agent.reflective import PlanReflector, ReflectiveExecutor, evaluate_plan
-from ..geomcp.client import GeoMCPClient
-from ..registry.client import RegistryClient
+from geonexus_core.geomcp.client import GeoMCPClient
+
+from geonexus_core.registry.client import RegistryClient
+
 from .auth import BearerAuth, JWTConfig, create_token
 from .tasks import (
     CANCELLED,

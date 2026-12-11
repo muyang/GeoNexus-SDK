@@ -21,8 +21,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package with dev dependencies
-        run: pip install -e ".[dev,all]"
+      - name: Install both distributions (monorepo: core first)
+        run: |
+          pip install -e packages/core
+          pip install -e ".[dev,all]"
 
       - name: Lint (ruff)
         run: ruff check .
@@ -37,7 +39,7 @@ jobs:
         run: ruff format --check .
 
       - name: Type check (mypy)
-        run: mypy src/geonexus
+        run: mypy src/geonexus packages/core/src/geonexus_core
 
       - name: Test with coverage (pytest + coverage)
         run: |
@@ -57,10 +59,16 @@ jobs:
       - name: Install build tooling
         run: pip install build
 
-      - name: Build distributions
-        run: python -m build
-
-      - name: Verify wheels install
+      - name: Build both distributions
         run: |
-          pip install dist/*.whl
-          python -c "import geonexus; print('geonexus', geonexus.__version__)"
+          python -m build
+          python -m build packages/core
+
+      - name: Verify both wheels install and agree on the version
+        run: |
+          pip install dist/*.whl packages/core/dist/*.whl
+          python - <<'EOF'
+          import geonexus, geonexus_core
+          assert geonexus.__version__ == geonexus_core.__version__, (geonexus.__version__, geonexus_core.__version__)
+          print("geonexus", geonexus.__version__, "| geonexus_core", geonexus_core.__version__)
+          EOF

@@ -1,7 +1,10 @@
-"""GeoMCP — the GeoNexus geospatial interaction protocol (JSON-RPC 2.0)."""
+"""GeoMCP — the GeoNexus geospatial interaction protocol (JSON-RPC 2.0).
 
-from .client import GeoMCPClient, GeoMCPClientError
-from .conformance import (
+The implementation of the core layers lives in ``geonexus_core``; this package
+adds the full SDK's own modules and re-exports both."""
+
+from geonexus_core.geomcp.client import GeoMCPClient, GeoMCPClientError
+from geonexus_core.geomcp.conformance import (
     CONFORMANCE_CLASSES,
     MANIFEST_VERSION,
     TIERS,
@@ -19,7 +22,7 @@ from .extensions import (
     discover_extension_entry_points,
     load_extensions,
 )
-from .models import (
+from geonexus_core.geomcp.models import (
     DescribeParams,
     ExecuteParams,
     GeoMCPError,
@@ -29,7 +32,7 @@ from .models import (
     SpatialContext,
     TemporalContext,
 )
-from .protocol import (
+from geonexus_core.geomcp.protocol import (
     CONTRACT_BINDING_REJECTED,
     CONTRACT_NOT_SATISFIED,
     EXECUTION_FAILED,

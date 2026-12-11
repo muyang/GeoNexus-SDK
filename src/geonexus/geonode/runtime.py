@@ -11,13 +11,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ..geomcp.models import ExecuteParams
-from ..geomcp.protocol import (
-    EXECUTION_FAILED,
-    INVALID_ARGUMENT,
-    SKILL_NOT_FOUND,
-    GeoMCPProtocolError,
-)
+from geonexus_core.geomcp.models import ExecuteParams
+
+from geonexus_core.geomcp.protocol import EXECUTION_FAILED, INVALID_ARGUMENT, SKILL_NOT_FOUND, GeoMCPProtocolError
+
 from .registry import SkillRegistry
 from .skill import SkillContext
 

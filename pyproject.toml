@@ -22,6 +22,11 @@ classifiers = [
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
+    # The contract layers (GeoCard, GeoMCP, registry client, planning and
+    # delegation contracts) live in packages/core and ship as their own
+    # distribution. Both wheels are built from this one tree, so they never
+    # drift; there is no second release to coordinate.
+    "geonexus-core>=1.2,<1.3",
     "pydantic>=2.5",
     "jsonschema>=4.20",
     "PyYAML>=6.0",
@@ -84,7 +89,7 @@ addopts = "-q"
 [tool.ruff]
 target-version = "py310"
 line-length = 100
-src = ["src"]
+src = ["src", "packages/core/src"]
 exclude = [".venv", "output", "build", "dist"]
 
 [tool.ruff.format]

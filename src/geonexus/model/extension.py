@@ -9,13 +9,10 @@ from __future__ import annotations
 from typing import Any
 
 from ..geomcp.extensions import GeoMCPExtension
-from ..geomcp.models import InvokeParams
-from ..geomcp.protocol import (
-    GEOCARD_NOT_FOUND,
-    INVALID_ARGUMENT,
-    INVALID_PARAMS,
-    GeoMCPProtocolError,
-)
+from geonexus_core.geomcp.models import InvokeParams
+
+from geonexus_core.geomcp.protocol import GEOCARD_NOT_FOUND, INVALID_ARGUMENT, INVALID_PARAMS, GeoMCPProtocolError
+
 
 
 class ModelExtension(GeoMCPExtension):

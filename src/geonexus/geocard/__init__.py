@@ -1,9 +1,12 @@
 """GeoCard — machine-readable identity, capability and contract description
-for geospatial assets."""
+for geospatial assets.
 
-from .builder import GeoCardBuilder
-from .loader import load_geocard, load_geocard_dict, load_many
-from .model import (
+The implementation of the core layers lives in ``geonexus_core``; this package
+adds the full SDK's own modules and re-exports both."""
+
+from geonexus_core.geocard.builder import GeoCardBuilder
+from geonexus_core.geocard.loader import load_geocard, load_geocard_dict, load_many
+from geonexus_core.geocard.model import (
     COMPONENT_ROLES,
     PARAM_SCOPES,
     PARAM_TYPES,
@@ -28,7 +31,7 @@ from .model import (
     TemporalSection,
     TrustSection,
 )
-from .validator import (
+from geonexus_core.geocard.validator import (
     ContractResult,
     ContractValidator,
     SchemaReport,

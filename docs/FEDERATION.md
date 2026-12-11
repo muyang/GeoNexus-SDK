@@ -53,7 +53,7 @@ GeoSkill → result). Federation extends it with one new component — a
 |-----------|----------|------|
 | `RegistryServer` | `src/geonexus/registry/server.py` | HTTP service: `POST/GET/DELETE /cards`, `GET /search`, `GET /health`, plus skill endpoints `POST/GET/DELETE /skills` (V0.5) |
 | `RegistryStore` | `src/geonexus/registry/store.py` | In-memory card store with contract-gated search + skill store |
-| `RegistryClient` | `src/geonexus/registry/client.py` | HTTP client (register/unregister/get/list/search; skill register/get/list/search) |
+| `RegistryClient` | `packages/core/src/geonexus_core/registry/client.py` | HTTP client (register/unregister/get/list/search; skill register/get/list/search) |
 | `FederatedGeoMCPClient` | `src/geonexus/federation/client.py` | Discovery + pushdown execution, multi-node fan-out, `execute_skill` skill-first routing |
 | `GeoNode.advertise` | `src/geonexus/geonode/node.py` | Publish cards **and skills** (V0.5) to a registry |
 

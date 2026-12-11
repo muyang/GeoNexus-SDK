@@ -9,7 +9,8 @@ from typing import Any
 
 from ..admission import NodeAnnouncement
 from ..admission.models import digest, utcnow
-from ..geocard.contracts import ResultManifest
+from geonexus_core.geocard.contracts import ResultManifest
+
 from .factory import _validate
 
 

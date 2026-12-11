@@ -29,8 +29,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..geocard.builder import GeoCardBuilder
-from ..geocard.model import COMPONENT_ROLES, GeoCard
+from geonexus_core.geocard.builder import GeoCardBuilder
+
+from geonexus_core.geocard.model import COMPONENT_ROLES, GeoCard
+
 from .contract import GAAGContract
 from .contract_types import ContractCheckResult, validate_contract
 

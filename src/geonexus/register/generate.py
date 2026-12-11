@@ -313,7 +313,8 @@ def generate(
     if kind == "geocard":
         card = json.loads(json.dumps(source))
     elif kind == "file-card":
-        from ..geocard.loader import load_geocard_dict
+        from geonexus_core.geocard.loader import load_geocard_dict
+
 
         card = load_geocard_dict(str(source), validate=False)
     elif kind == "iso":
@@ -387,7 +388,8 @@ def generate(
         accept_suggestions=accept_suggestions,
     )
     filled += finalized
-    from ..geocard.model import GeoCard
+    from geonexus_core.geocard.model import GeoCard
+
 
     clean = GeoCard.model_validate(card).to_dict()
     report = assess(clean)

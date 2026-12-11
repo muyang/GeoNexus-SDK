@@ -11,7 +11,7 @@ Status and details of the GeoNexus Reference Stack MVP.
 | ContractValidator | `src/geonexus/geocard/validator.py`                              | CRS (pyproj, string fallback), bbox intersection (with reprojection), temporal overlap, band subset, resolution. Warnings for unverifiable checks; no pseudo-scientific similarity. |
 | GeoMCP protocol | `src/geonexus/geomcp/{protocol,models}.py`                        | JSON-RPC 2.0: `geo.capabilities`, `geo.describe`, `geo.execute`, `geo.health`; reserved + application error codes. |
 | GeoMCP server | `src/geonexus/geomcp/server.py`                                     | FastAPI transport: `POST /geomcp`, `GET /health`, `GET /capabilities`; tools/resources/cards registration; contract-gated execute. |
-| GeoMCP client | `src/geonexus/geomcp/client.py`                                    | httpx client: request ids, timeout, error mapping, response validation. |
+| GeoMCP client | `packages/core/src/geonexus_core/geomcp/client.py`                                    | httpx client: request ids, timeout, error mapping, response validation. |
 | Local GeoNode | `src/geonexus/geonode/{node,registry,runtime}.py`                  | GeoCard registry, Skill registry, local runtime, thread/blocking serving. |
 | GeoSkill | `src/geonexus/geonode/skill.py`                                      | name/description/input/output schemas/handler/GeoCard; `SkillContext`. |
 | CLI | `src/geonexus/cli.py`                                                | `card validate/inspect`, `node start`, `skill list`, `demo amazon-ndvi`, `version`, `init`. |

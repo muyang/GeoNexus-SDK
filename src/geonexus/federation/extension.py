@@ -15,18 +15,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ..geocard.model import GeoCard
+from geonexus_core.geocard.model import GeoCard
+
 from ..geomcp.extensions import ExecutionState, GeoMCPExtension
-from ..geomcp.models import ExecuteParams
-from ..geomcp.protocol import (
-    AUTHORIZATION_REQUIRED,
-    EXECUTION_FAILED,
-    FEDERATION_UNRESOLVED,
-    GEOCARD_NOT_FOUND,
-    INVALID_ARGUMENT,
-    PUSHDOWN_UNRESOLVED,
-    GeoMCPProtocolError,
-)
+from geonexus_core.geomcp.models import ExecuteParams
+
+from geonexus_core.geomcp.protocol import AUTHORIZATION_REQUIRED, EXECUTION_FAILED, FEDERATION_UNRESOLVED, GEOCARD_NOT_FOUND, INVALID_ARGUMENT, PUSHDOWN_UNRESOLVED, GeoMCPProtocolError
+
 from ..geomcp.server import DELEGATE_MARKER
 
 logger = logging.getLogger(__name__)
@@ -241,7 +236,8 @@ class PushdownExtension(GeoMCPExtension):
         forward_params = dict(params.params)
         forward_params[DELEGATE_MARKER] = True
         try:
-            from ..geomcp.client import GeoMCPClient, GeoMCPClientError
+            from geonexus_core.geomcp.client import GeoMCPClient, GeoMCPClientError
+
 
             # Present this node's outbound credential to the owner so the
             # delegated execution authenticates (per-node key model).
